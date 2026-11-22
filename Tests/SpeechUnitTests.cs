@@ -33,6 +33,63 @@ namespace Tests
         }
 
         [TestMethod]
+        [DataRow( "OneCore default", "SAPI default", "OneCore default" )]
+        [DataRow( "onecore DEFAULT", "SAPI default", "OneCore default" )]
+        [DataRow( null, "SAPI default", "SAPI default" )]
+        [DataRow( "", "SAPI default", "SAPI default" )]
+        [DataRow( "Unavailable OneCore default", "SAPI default", "SAPI default" )]
+        [DataRow( "Unavailable OneCore default", "Unavailable SAPI default", null )]
+        [DataRow( null, null, null )]
+        public void DefaultVoice_PrefersValidatedOneCoreDefaultWithSapiFallback (
+            string oneCoreDefault, string sapiDefault, string expected )
+        {
+            using var manager = new SpeechManager( null, [] );
+            var culture = System.Globalization.CultureInfo.GetCultureInfo( "en-US" );
+            manager.validatedVoices.AddRange(
+            [
+                new VoiceDetails( "Last tested voice", "Female", culture, nameof( Windows.Media ) ),
+                new VoiceDetails( "OneCore default", "Female", culture, nameof( Windows.Media ) ),
+                new VoiceDetails( "SAPI default", "Male", culture, nameof( System ) ) { hideVoice = true },
+                new VoiceDetails( "Unavailable OneCore default", "Female", culture, "Azure",
+                    providerProfileId: "web-profile" )
+            ] );
+
+            Assert.AreEqual( expected, manager.ResolveDefaultVoice( oneCoreDefault, sapiDefault )?.name );
+        }
+
+        [TestMethod]
+        public void SystemSpeechSynthesizer_DefaultVoiceSurvivesVoiceSelection ()
+        {
+            using var synthesizer = new SystemSpeechSynthesizer();
+            var configuredDefault = synthesizer.currentVoice;
+            var voices = new HashSet<VoiceDetails>();
+            synthesizer.Initialize( voices );
+
+            // Simulate selecting another voice for speech, after startup validation.
+            var synth = (System.Speech.Synthesis.SpeechSynthesizer) typeof( SystemSpeechSynthesizer )
+                .GetField( "synth", BindingFlags.Instance | BindingFlags.NonPublic ).GetValue( synthesizer );
+            var otherVoice = voices.FirstOrDefault( v => v.name != configuredDefault );
+            if ( otherVoice != null )
+            {
+                synth.SelectVoice( otherVoice.name );
+                Assert.AreEqual( otherVoice.name, synthesizer.currentVoice );
+            }
+
+            Assert.AreEqual( configuredDefault, synthesizer.defaultVoice );
+        }
+
+        [TestMethod]
+        public async Task WindowsMediaSynthesizer_DefaultVoiceSurvivesValidationAsync ()
+        {
+            var configuredDefault = Windows.Media.SpeechSynthesis.SpeechSynthesizer.DefaultVoice?.DisplayName;
+            using var synthesizer = await WindowsMediaSynthesizer.CreateAsync(
+                new HashSet<VoiceDetails>(), TestContext.CancellationToken );
+
+            Assert.IsNotNull( synthesizer );
+            Assert.AreEqual( configuredDefault, synthesizer.defaultVoice );
+        }
+
+        [TestMethod]
         public async Task WindowsMediaSynthesizer_CreateAsync_TreatsInvalidVoiceEnumerationAsUnavailable ()
         {
             var voiceStore = new HashSet<VoiceDetails>();

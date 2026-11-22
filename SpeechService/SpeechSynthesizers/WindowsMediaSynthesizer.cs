@@ -25,8 +25,10 @@ namespace EddiSpeechService.SpeechSynthesizers
         private WindowsMediaSynthesizer ( SpeechSynthesizer synth )
         {
             this.synth = synth ?? throw new ArgumentNullException( nameof( synth ) );
+            defaultVoice = SpeechSynthesizer.DefaultVoice?.DisplayName;
         }
 
+        internal string defaultVoice { get; }
         internal string currentVoice => synth.Voice.DisplayName;
         internal static Func<IReadOnlyList<VoiceInformation>> GetAllVoices { get; set; } =
             () => SpeechSynthesizer.AllVoices.ToList();

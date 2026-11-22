@@ -18,6 +18,14 @@ namespace EddiSpeechService.SpeechSynthesizers
 
         private static readonly object synthLock = new();
 
+        public SystemSpeechSynthesizer ()
+        {
+            // Capture the configured SAPI default before validation or playback selects another voice.
+            defaultVoice = synth.Voice?.Name;
+        }
+
+        internal string defaultVoice { get; }
+
         internal string currentVoice 
         {
             get

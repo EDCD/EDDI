@@ -611,7 +611,7 @@ namespace EddiSpeechService
         }
 
         // Obtain the speech memory stream
-        private async Task<Stream> GetSpeechStreamAsync ( string requestedVoice, string speech )
+        private async Task<Stream> GetSpeechStreamAsync ( string requestedVoice, string speech, bool useDefaultFallback = true )
         {
             Logging.Debug($"RequestedVoice='{requestedVoice}'");
             try
@@ -629,20 +629,28 @@ namespace EddiSpeechService
             catch ( Exception ex )
             {
                 Logging.Warn( "Speech failed (" + Encoding.Default.EncodingName + ")", ex );
-                var voiceDetails = validatedVoices.FirstOrDefault( v =>
-                    string.Equals( v.voiceKey, requestedVoice, StringComparison.InvariantCultureIgnoreCase ) ||
-                    string.Equals( v.name, requestedVoice, StringComparison.InvariantCultureIgnoreCase ) );
-                if ( voiceDetails?.synthType is nameof( Windows.Media ) && requestedVoice != windowsMediaSynth.currentVoice )
+                if ( useDefaultFallback )
                 {
-                    // Try falling back to our Windows Media default voice.
-                    Logging.Warn( $"{ex.Message}, retrying with Windows Media Synthesizer default voice.", ex );
-                    return await GetSpeechStreamAsync( windowsMediaSynth.currentVoice, speech ).ConfigureAwait(false);
-                }
-                if ( requestedVoice != systemSpeechSynth?.currentVoice )
-                {
-                    // Try falling back to our System Speech default voice.
-                    Logging.Warn( $"{ex.Message}, retrying with System Speech Synthesizer default voice.", ex );
-                    return await GetSpeechStreamAsync( systemSpeechSynth?.currentVoice, speech ).ConfigureAwait(false);
+                    // Try each configured default once, so failures cannot cycle between engines.
+                    var defaults = new[]
+                    {
+                        ResolveDefaultVoice( windowsMediaSynth?.defaultVoice, null ),
+                        ResolveDefaultVoice( null, systemSpeechSynth?.defaultVoice )
+                    };
+                    foreach ( var voice in defaults.Where( v => v != null ).Distinct() )
+                    {
+                        if ( string.Equals( voice.name, requestedVoice, StringComparison.InvariantCultureIgnoreCase ) )
+                        {
+                            continue;
+                        }
+                        Logging.Warn( $"{ex.Message}, retrying with default voice '{voice.name}'.", ex );
+                        var stream = await GetSpeechStreamAsync( voice.name, speech, false ).ConfigureAwait( false );
+                        if ( stream != null && stream.Length > 0 )
+                        {
+                            return stream;
+                        }
+                        stream?.Dispose();
+                    }
                 }
             }
             return null;
@@ -748,22 +756,27 @@ namespace EddiSpeechService
                 }
             }
 
-            // If the requested voice was not found, try to re-resolve this once using the synthesizer's default voice.
-            var synthDefaultVoice = IsWindowsMediaSynthesizerSupported()
-                ? windowsMediaSynth?.currentVoice ?? systemSpeechSynth?.currentVoice
-                : systemSpeechSynth?.currentVoice;
-            Logging.Debug($"Requested voice '{requestedVoice}' not resolved. Attempting fallback to default voice '{synthDefaultVoice}'");
-            if ( !string.IsNullOrEmpty( synthDefaultVoice ) &&
-                 !string.Equals( synthDefaultVoice, requestedVoice, StringComparison.InvariantCultureIgnoreCase ) )
+            // Use configured defaults, not the voices last selected for validation or playback.
+            voiceDetails = ResolveDefaultVoice( windowsMediaSynth?.defaultVoice, systemSpeechSynth?.defaultVoice );
+            if ( voiceDetails != null )
             {
-                Logging.Debug( $"Voice '{requestedVoice}' not found, falling back to voice '{synthDefaultVoice}'." );
-                return TryResolveVoice( synthDefaultVoice, out voiceDetails );
+                Logging.Debug( $"Voice '{requestedVoice}' not found, falling back to default voice '{voiceDetails.name}'." );
+                return true;
             }
 
             // If none of the above then we've failed to select a voice from our voice list
             Logging.Debug("Failed to resolve any voice.");
             voiceDetails = null;
             return false;
+        }
+
+        internal VoiceDetails ResolveDefaultVoice ( string oneCoreDefaultVoice, string sapiDefaultVoice )
+        {
+            return FindVoice( oneCoreDefaultVoice ) ?? FindVoice( sapiDefaultVoice );
+
+            VoiceDetails FindVoice ( string name ) => string.IsNullOrEmpty( name ) ? null :
+                validatedVoices.FirstOrDefault( v => string.IsNullOrEmpty( v.providerProfileId ) &&
+                    string.Equals( v.name, name, StringComparison.InvariantCultureIgnoreCase ) );
         }
 
         #region INotifyPropertyChanged
