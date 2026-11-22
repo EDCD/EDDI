@@ -43,7 +43,7 @@ namespace Tests
             var ev = events[0] as BodyScannedEvent;
             Assert.IsNotNull(ev);
             Assert.AreEqual("Grea Bloae HH-T d4-44 4", ev.bodyname);
-            Assert.AreEqual((decimal)703.763611, ev.distance);
+            Assert.AreEqual(703.763611M, ev.distance);
             Assert.IsNotNull(ev.tidallylocked);
             Assert.IsFalse(ev.tidallylocked);
             Assert.AreEqual("Candidate for terraforming", ev.terraformState.invariantName);
@@ -52,17 +52,17 @@ namespace Tests
             Assert.AreEqual("Magma", ev.volcanism.invariantType);
             Assert.AreEqual("Iron", ev.volcanism.invariantComposition);
             Assert.AreEqual("Minor", ev.volcanism.invariantAmount);
-            Assert.AreEqual((decimal)2.171783, ev.earthmass);
+            Assert.AreEqual(2.171783M, ev.earthmass);
             Assert.AreEqual((double)7622.170500000M, (double?)ev.radius ?? 0, 0.01);
-            Assert.AreEqual(ConstantConverters.ms2g((decimal)14.899396), ev.gravity);
-            Assert.AreEqual((decimal)836.165466, ev.temperature);
+            Assert.AreEqual(ConstantConverters.ms2g(14.899396M), ev.gravity);
+            Assert.AreEqual(836.165466M, ev.temperature);
             Assert.AreEqual(325.986, (double?)ev.pressure ?? 0, 0.01);
             Assert.IsNotNull(ev.landable);
             Assert.IsFalse(ev.landable);
             Assert.AreEqual(703.679898444943, (double?)ev.semimajoraxis ?? 0, 0.01);
-            Assert.AreEqual((decimal)0.000248, ev.eccentricity);
-            Assert.AreEqual((decimal)0.015659, ev.inclination);
-            Assert.AreEqual((decimal)104.416656, ev.periapsis);
+            Assert.AreEqual(0.000248M, ev.eccentricity);
+            Assert.AreEqual(0.015659M, ev.inclination);
+            Assert.AreEqual(104.416656M, ev.periapsis);
             Assert.AreEqual(564.827, (double?)ev.orbitalperiod ?? 0, 0.01);
             Assert.AreEqual(0.91947, (double?)ev.rotationalperiod ?? 0, 0.01);
         }
@@ -282,8 +282,8 @@ namespace Tests
             Assert.HasCount( 1, events);
 
             var theEvent = (StarScannedEvent)events[0];
-            Assert.AreEqual((decimal)659162.816, theEvent.radius);
-            Assert.AreEqual(StarClass.solarradius((decimal)659162.816000000), theEvent.solarradius);
+            Assert.AreEqual(659162.816M, theEvent.radius);
+            Assert.AreEqual(StarClass.solarradius(659162.816000000M), theEvent.solarradius);
             Assert.AreEqual(0.94775, (double?)theEvent.solarradius ?? 0, 0.01);
             Assert.IsTrue(theEvent.mainstar ?? false);
         }
