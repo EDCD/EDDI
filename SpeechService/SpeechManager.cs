@@ -50,6 +50,9 @@ namespace EddiSpeechService
 
         public readonly SpeechQueue speechQueue = new();
 
+        // Let responders cancel work which has not entered the speech queue yet.
+        public event Action SpeechClearing;
+
         public SpeechManager ( AudioManager audioManager )
             : this( audioManager, [ new AzureSpeechProvider(), new AmazonPollySpeechProvider() ] )
         { }
@@ -383,6 +386,7 @@ namespace EddiSpeechService
 
         public void ShutUp ()
         {
+            SpeechClearing?.Invoke();
             speechQueue.DequeueAllSpeech();
             StopCurrentSpeech();
         }

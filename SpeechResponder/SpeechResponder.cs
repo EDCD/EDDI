@@ -1,4 +1,5 @@
-﻿using EddiConfigService;
+﻿using Cottle;
+using EddiConfigService;
 using EddiConfigService.Configurations;
 using EddiCore;
 using EddiDataDefinitions;
@@ -23,7 +24,7 @@ namespace EddiSpeechResponder
     /// <summary>
     /// A responder that responds to events with a speech
     /// </summary>
-    public class SpeechResponder : IEddiResponder, ISpeechResponderController, INotifyPropertyChanged
+    public partial class SpeechResponder : IEddiResponder, ISpeechResponderController, INotifyPropertyChanged
     {
         // The file to log speech
         private static readonly string LogFile = Constants.DATA_DIR + @"\speechresponder.out";
@@ -43,6 +44,7 @@ namespace EddiSpeechResponder
                 // Validate: ensure we have a valid personality
                 var newPersonality = value ?? Personalities?.FirstOrDefault() ?? Personality.Default();
 
+                ClearDeferredSpeech();
                 SetProperty(ref _currentPersonality, newPersonality, nameof(CurrentPersonality));
                 newPersonality.ApplyScriptPersonalityState();
 
@@ -104,8 +106,12 @@ namespace EddiSpeechResponder
             return EddiScriptResolverService.ApproximateNumber.Render( number, scripts );
         }
 
-        public SpeechResponder()
+        public SpeechResponder() : this(null, TimeProvider.System) { }
+
+        internal SpeechResponder(SpeechService speechService, TimeProvider timeProvider)
         {
+            this.speechService = speechService;
+            this.timeProvider = timeProvider;
             Configuration = ConfigService.Instance.speechResponderConfiguration;
             Personalities = GetPersonalities();
             TrySetPersonality(Configuration.Personality);
@@ -257,13 +263,15 @@ namespace EddiSpeechResponder
 
         public void Stop()
         {
+            ClearDeferredSpeech();
             EDDI.Instance.State["speechresponder_quiet"] = true;
-            SpeechService.Instance.ShutUp();
-            SpeechService.Instance.StopAudio();
+            Speech.ShutUp();
+            Speech.StopAudio();
         }
 
         public void Reload()
         {
+            ClearDeferredSpeech();
             Configuration = ConfigService.Instance.speechResponderConfiguration;
             Personalities = GetPersonalities();
             TrySetPersonality(Configuration.Personality);
@@ -272,6 +280,8 @@ namespace EddiSpeechResponder
 
         public async Task HandleAsync ( Event @event )
         {
+            if (@event is FileHeaderEvent or CommanderLoadingEvent or ShutdownEvent) { ClearDeferredSpeech(); }
+
             if (@event.fromLoad)
             {
                 return;
@@ -306,7 +316,7 @@ namespace EddiSpeechResponder
             if ( @event is ShipShutdownRebootEvent )
             {
                 Logging.Debug( "Unpausing speech after ship shutdown." );
-                SpeechService.Instance.speechQueue.Unpause();
+                Speech.speechQueue.Unpause();
             }
 
             await SayAsync(@event).ConfigureAwait( false );
@@ -315,8 +325,8 @@ namespace EddiSpeechResponder
             if ( @event is ShipShutdownEvent shutdownEvent && !shutdownEvent.partialshutdown )
             {
                 Logging.Debug( "Pausing speech during ship shutdown." );
-                SpeechService.Instance.StopCurrentSpeech();
-                SpeechService.Instance.speechQueue.Pause();
+                Speech.StopCurrentSpeech();
+                Speech.speechQueue.Pause();
             }
         }
 
@@ -329,7 +339,7 @@ namespace EddiSpeechResponder
             }
             await SayAsync( ScriptResolver, ship, @event.type, @event, null, null, SayOutLoud() )
                 .ConfigureAwait( false );
-            
+
             return;
 
             static bool SayOutLoud ()
@@ -353,16 +363,36 @@ namespace EddiSpeechResponder
             await SayAsync( ScriptResolver, ship, scriptName, theEvent, priority, voice, sayOutLoud, invokedFromVA ).ConfigureAwait( false );
         }
 
-        // Say something with a custom resolver
-        private async Task SayAsync(ScriptResolver resolver, Ship ship, string scriptName, Event theEvent = null, int? priority = null, string voice = null, bool sayOutLoud = true, bool invokedFromVA = false)
+        // Say something with a custom resolver. Deferred scripts released by an ordinary
+        // invocation are evaluated here, then join the normal speech queue.
+        private async Task SayAsync(ScriptResolver resolver, Ship ship, string scriptName, Event theEvent = null,
+            int? priority = null, string voice = null, bool sayOutLoud = true, bool invokedFromVA = false,
+            PendingSpeech deferred = null)
         {
-            var dict = resolver.CompileVariables(theEvent);
-
-            // Generate and enqueue speech
+            var invocation = new object();
+            var generation = DeferredGeneration;
             try
             {
-                var speech = resolver.resolveFromName(scriptName, dict, true);
-                if ( speech != null && Configuration != null )
+                if (deferred?.Cancelled == true) { return; }
+                var dict = resolver.CompileVariables(theEvent);
+                if (deferred != null) { dict["args"] = new(typeof(Value), deferred.Request.Args); }
+                Action<DeferredSpeechRequest> schedule = null;
+                if (theEvent?.fromLoad != true)
+                {
+                    schedule = request => ScheduleDeferredSpeech(request, invocation, generation, deferred,
+                        entry => SayAsync(resolver, ship, request.ScriptName, theEvent,
+                            priority ?? resolver.priority(scriptName), voice, sayOutLoud, invokedFromVA, entry));
+                }
+                string speech;
+                var previous = renderingSpeech;
+                try
+                {
+                    renderingSpeech = deferred;
+                    speech = resolver.resolveFromName(scriptName, dict, true, schedule);
+                }
+                finally { renderingSpeech = previous; }
+                if (deferred?.Cancelled == true) { return; }
+                if (speech != null && Configuration != null)
                 {
                     if ( Configuration.Subtitles )
                     {
@@ -384,16 +414,24 @@ namespace EddiSpeechResponder
                             { "Voice", voice },
                             { "InvokedFromVA", invokedFromVA }
                         } );
-                        await SpeechService.Instance.SayAsync( ship, speech,
-                                priority ?? resolver.priority( scriptName ),
-                                voice, false, theEvent?.type )
-                            .ConfigureAwait( false );
+                        await EnqueueIfCurrent(deferred, () => Speech.SayAsync(ship, speech,
+                            priority ?? resolver.priority(scriptName), voice, false, theEvent?.type)).ConfigureAwait(false);
                     }
                 }
             }
-            catch ( Exception e)
+            catch (Exception ex) { Logging.Error(ex.Message, ex); }
+            finally
             {
-                Logging.Error( e.Message, e );
+                if (deferred != null) { lock (deferredLock) { RemovePendingSpeech(deferred); } }
+            }
+            if (deferred == null && theEvent?.fromLoad != true)
+            {
+                // Deferred scripts may schedule waits, but only a later ordinary
+                // invocation can release them. Deferred scripts cannot trigger each other.
+                foreach (var entry in CompletedSpeech(scriptName, invocation, generation))
+                {
+                    if (!entry.Cancelled) { await entry.Render(entry).ConfigureAwait(false); }
+                }
             }
         }
 

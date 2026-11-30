@@ -633,8 +633,7 @@ namespace EddiVoiceAttackResponder
             try
             {
                 EDDI.Instance.State[ "speechresponder_quiet" ] = true;
-                SpeechService.Instance.speechQueue.DequeueAllSpeech();
-                SpeechService.Instance.StopCurrentSpeech();
+                SpeechService.Instance.ShutUp();
             }
             catch ( Exception e )
             {

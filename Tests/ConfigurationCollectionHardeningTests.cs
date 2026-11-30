@@ -50,7 +50,7 @@ namespace Tests
                 var productionContract = (JsonObjectContract)productionResolver.ResolveContract( type );
                 var testContract = (JsonObjectContract)collectionJsonSettings.ContractResolver.ResolveContract( type );
                 Assert.IsNotEmpty( productionContract.OnDeserializedCallbacks );
-                Assert.AreEqual( productionContract.OnDeserializedCallbacks.Count, testContract.OnDeserializedCallbacks.Count );
+                Assert.HasCount( productionContract.OnDeserializedCallbacks.Count, testContract.OnDeserializedCallbacks);
             }
         }
 
