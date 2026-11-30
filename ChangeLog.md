@@ -23,7 +23,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * Decoupled EDDI progress tracking and synthetic mission expiration from mission status. This should help ensure mission status closely matches the UI.
   * Speech Responder
     * Custom Functions
-      * `SpeakAfter()` added to allow users to schedule deferred scripts.
+      * `SpeakAfter()` added to allow users to schedule deferred scripts (#2858). (Thanks to @Cmdr Evolution)
     * Scripts
       * `FSD engaged` updated to use explicit `departuresystem` and `arrivalsystem` variables for clearer jump context and to pass an explicit `arrivalsystem` allegiance into the `Honorific` script invocation (#2854).
       * `Honorific` updated to allow an `allegiance` optional argument to be passed during invocation (#2854).
