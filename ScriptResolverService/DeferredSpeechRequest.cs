@@ -3,5 +3,5 @@ using Cottle;
 namespace EddiScriptResolverService
 {
     public sealed record DeferredSpeechRequest (
-        string ScriptName, int MaximumDelayMs, string WaitForScript, Value Args );
+        string ScriptName, string WaitForScript, int MaximumWaitMs, Value Args );
 }
