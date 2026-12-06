@@ -36,6 +36,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Mission expired` updated to provide slightly more detailed information about the mission and its expiration.
       * `Star report` updated to fix a syntax error dealing with ring descriptions. 
       * `Surface signals detected` updated to incorporate planetary mining locations. (#2863) (Thanks to @philippe015)
+      * `System scan complete` updated to support multiple planetary vehicle hangar types. 
 
 ## 5.0.5
   * Core
