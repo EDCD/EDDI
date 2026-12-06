@@ -538,13 +538,14 @@ namespace EddiEvents
                 // Standard compartment slots with sizes that can be derived from the name are always in the form of "SlotNN_SizeN"
                 compartment.size = int.Parse( match.Groups[ 2 ].Value );
             }
-            else if ( slot is not "CargoHatch" and not "ShipCockpit" )
+            // Core module slots do not encode a compartment size and are valid for every ship.
+            else if ( slot is not ( "Armour" or "PowerPlant" or "MainEngines" or "FrameShiftDrive"
+                          or "LifeSupport" or "PowerDistributor" or "Radar" or "FuelTank"
+                          or "CargoHatch" or "ShipCockpit" ) )
             {
                 Logging.Error(
                     $"Unrecognized ship compartment slot '{slot}' observed in ship edName '{shipEDName}'." );
             }
-
-            // Additional slots are reserved for core modules and various cosmetics.
 
             return compartment;
         }
