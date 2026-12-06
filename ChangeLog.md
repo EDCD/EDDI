@@ -25,6 +25,8 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * Custom Functions
       * `SpeakAfter(triggerScript, timeoutMs, scriptIfTriggered, scriptIfTimedOut?, args?)` schedules a deferred script on completion or timeout (#2858). Calls using the previous argument order must be updated. (Thanks to @Cmdr Evolution)
     * Scripts
+      * `Body report` updated to fix a syntax error dealing with a body's rotation period. (#2863) (Thanks to @philippe015)
+      * `Body report summary` updated to fix a syntax error dealing with a body's rotation period and with ring descriptions. (#2863) (Thanks to @philippe015)
       * `FSD engaged` updated to use explicit `departuresystem` and `arrivalsystem` variables for clearer jump context and to pass an explicit `arrivalsystem` allegiance into the `Honorific` script invocation (#2854).
       * `Honorific` updated to allow an `allegiance` optional argument to be passed during invocation (#2854).
       * `Mission check galaxy` updated to use the new `claimable` mission property. 
@@ -32,7 +34,8 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Mission check system` updated to use the new `claimable` mission property. 
       * `Mission redirected` updated to use the new `claimable` mission property. 
       * `Mission expired` updated to provide slightly more detailed information about the mission and its expiration.
-      * `Surface signals detected` updated to incorporate planetary mining locations.
+      * `Star report` updated to fix a syntax error dealing with ring descriptions. 
+      * `Surface signals detected` updated to incorporate planetary mining locations. (#2863) (Thanks to @philippe015)
 
 ## 5.0.5
   * Core
