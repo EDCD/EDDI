@@ -820,11 +820,19 @@ Usage example:
   There are {wordCount} words pending from {len(speechQueue)} queued messages.</value>
   </data>
   <data name="SpeakAfter" xml:space="preserve">
-    <value>Runs a script after the named script next finishes preparing its response. Use this to schedule a deferred script which needs information from a later event. SpeakAfter() takes up to 4 arguments: the name of the script to speak, the name of the script to wait for, the maximum wait in milliseconds, and an optional map of arguments to pass to the deferred script.
+    <value>This function schedules a script to run after a named script finishes preparing its response. It can run a different script if the wait expires first.
+
+SpeakAfter() takes three mandatory arguments: the name of the trigger script to wait for, the maximum wait in milliseconds (a whole number from 1 to 30000), and the name of the script to run when the trigger script completes.
+
+The fourth optional argument is the name of a script to run on timeout. If omitted, void, an empty string, or whitespace, nothing runs on timeout.
+
+The fifth optional argument is a map of named argument values. Either deferred script can read these as properties of a local `args` object. To pass arguments without a timeout script, use a void value, an empty string, or whitespace as the fourth argument. Local variables are not passed automatically.
+
+SpeakAfter(triggerScript, timeoutMs, scriptIfTriggered, scriptIfTimedOut?, args?)
 
 For example, you can put this in the `Body mapped` script to wait up to 200 milliseconds for `Surface signals detected`:
 
-    {SpeakAfter("Mapping report", "Surface signals detected", 200,
+    {SpeakAfter("Surface signals detected", 200, "Mapping report", "Basic mapping report",
         ["body": event.bodyname, "system": event.systemAddress])}
 
 The next completion of the awaited script releases the deferred script. Pass the context you expect in args and check it before speaking. For this example, `Surface signals detected` could save the context it processed:
@@ -840,10 +848,12 @@ Then `Mapping report` can check those values against its arguments to confirm th
 
 Put the deferred script's speech inside that check and add any other checks it needs. SpeakAfter() does not check event context for you and any completion of the awaited script still consumes the wait.
 
-If the named script does not finish processing before the maximum wait has elapsed, the deferred script is canceled and does not run. Both scripts must exist, and the maximum wait is a whole number from 1 to 30000 milliseconds. Use the optional args map to pass context or preferences; local variables are not passed automatically.
+If the named script does not finish before the timeout, `Basic mapping report` runs instead. It can announce successful mapping without assuming that biological findings have been confirmed. To do nothing on timeout, omit the fourth argument or pass a void value, an empty string, or whitespace.
+
+All nonempty script names must exist. Names ignore capitalization and surrounding whitespace. Both outcomes receive the same optional args map. Only one outcome runs, and a late completion does not run the other script.
 
 Once it runs, the deferred script's speech joins the normal speech queue with the voice and priority of the script that scheduled it. Speech already queued at that priority stays ahead of it. Higher-priority speech can go first. The deferred script receives the original event and reads the latest state when it runs. Waiting for a script does not mean waiting for its speech to finish playing; nested InvokeScript() calls and deferred scripts do not release a wait. A deferred script can use SpeakAfter() again.
 
-Clearing pending speech, changing personality, starting a new game session, or stopping or reloading the Speech Responder can cancel pending deferred scripts.</value>
+Clearing pending speech, changing personality, starting a new game session, or stopping or reloading the Speech Responder can cancel pending deferred scripts. Cancellation does not run the timeout script.</value>
   </data>
 </root>

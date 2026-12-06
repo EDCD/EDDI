@@ -366,22 +366,41 @@ namespace EddiSpeechResponder
         // Say something with a custom resolver. Deferred scripts released by an ordinary
         // invocation are evaluated here, then join the normal speech queue.
         private async Task SayAsync(ScriptResolver resolver, Ship ship, string scriptName, Event theEvent = null,
-            int? priority = null, string voice = null, bool sayOutLoud = true, bool invokedFromVA = false,
-            PendingSpeech deferred = null)
+            int? priority = null, string voice = null, bool sayOutLoud = true, bool invokedFromVA = false)
         {
-            var invocation = new object();
-            var generation = DeferredGeneration;
+            var (generation, clearGeneration) = BeginSpeechInvocation();
             try
             {
-                if (deferred?.Cancelled == true) { return; }
+                await scriptExecution.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    if (!CanStartSpeechInvocation(clearGeneration)) { return; }
+                    await RenderSpeechAsync(resolver, ship, scriptName, generation, theEvent,
+                        priority, voice, sayOutLoud, invokedFromVA).ConfigureAwait(false);
+                }
+                finally { scriptExecution.Release(); }
+            }
+            finally { EndSpeechInvocation(); }
+        }
+
+        // Caller holds scriptExecution, including when rendering a selected outcome.
+        private async Task RenderSpeechAsync(ScriptResolver resolver, Ship ship, string scriptName, long generation,
+            Event theEvent = null, int? priority = null, string voice = null, bool sayOutLoud = true,
+            bool invokedFromVA = false, PendingSpeech deferred = null)
+        {
+            var invocation = new object();
+            try
+            {
+                if (generation != DeferredGeneration || deferred?.Cancelled == true) { return; }
                 var dict = resolver.CompileVariables(theEvent);
                 if (deferred != null) { dict["args"] = new(typeof(Value), deferred.Request.Args); }
                 Action<DeferredSpeechRequest> schedule = null;
                 if (theEvent?.fromLoad != true)
                 {
+                    var inheritedPriority = priority ?? resolver.priority(scriptName);
                     schedule = request => ScheduleDeferredSpeech(request, invocation, generation, deferred,
-                        entry => SayAsync(resolver, ship, request.ScriptName, theEvent,
-                            priority ?? resolver.priority(scriptName), voice, sayOutLoud, invokedFromVA, entry));
+                        entry => RenderSpeechAsync(resolver, ship, entry.SelectedScriptName, generation, theEvent,
+                            inheritedPriority, voice, sayOutLoud, invokedFromVA, entry));
                 }
                 string speech;
                 var previous = renderingSpeech;
@@ -391,7 +410,7 @@ namespace EddiSpeechResponder
                     speech = resolver.resolveFromName(scriptName, dict, true, schedule);
                 }
                 finally { renderingSpeech = previous; }
-                if (deferred?.Cancelled == true) { return; }
+                if (generation != DeferredGeneration || deferred?.Cancelled == true) { return; }
                 if (speech != null && Configuration != null)
                 {
                     if ( Configuration.Subtitles )

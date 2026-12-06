@@ -95,7 +95,7 @@ namespace Tests
                 {
                     CurrentPersonality = new Personality( "Deferred speech test", "", new Dictionary<string, Script>
                     {
-                        [ "Trigger" ] = new( "Trigger", null, true, "{SpeakAfter('Report', 'Ready', 200, ['mode': 'nested'])}" ),
+                        [ "Trigger" ] = new( "Trigger", null, true, "{SpeakAfter('Ready', 200, 'Report', void, ['mode': 'nested'])}" ),
                         [ "Ready" ] = new( "Ready", null, true, "{SetState('genera', 'Fresh')}" ),
                         [ "Other" ] = new( "Other", null, true, "" ),
                         [ "Report" ] = new( "Report", null, false, "{SetState('report', cat(event.bodyname, '|', state.genera, '|', args.mode))}" )
@@ -105,6 +105,7 @@ namespace Tests
             internal void Script(string name, string value) => Responder.CurrentPersonality.Scripts[name].Value = value;
             internal Task Say(string name, Event ev = null, bool aloud = false, int? priority = null, string voice = null) =>
                 Responder.SayAsync(null, name, ev, priority, voice, aloud);
+            internal Task Flush() => Say("__deferred_test_barrier__");
         }
         private Fixture NewFixture(SpeechService service = null)
         {
@@ -142,7 +143,7 @@ namespace Tests
         public async Task SelfWaitRequiresLaterInvocationEvenWithNullOrReusedEvent(bool useEvent)
         {
             var f = NewFixture(); var ev = useEvent ? Mapping() : null;
-            f.Script("Trigger", "{SpeakAfter('Report', 'Trigger', 200)}");
+            f.Script("Trigger", "{SpeakAfter('Trigger', 200, 'Report', void)}");
             f.Script("Report", "{SetState('count', GetState('count') + 1)}");
             await f.Say("Trigger", ev);
             Assert.IsFalse(EDDI.Instance.State.ContainsKey("count"));
@@ -180,7 +181,7 @@ namespace Tests
         public async Task DeferredScriptsUseOrdinaryQueueOrderingAndInheritPriorityVoiceWhilePlaybackPaused()
         {
             var f = NewFixture();
-            f.Script("Trigger", "Trigger.{SpeakAfter('Report', 'Ready', 200)}");
+            f.Script("Trigger", "Trigger.{SpeakAfter('Ready', 200, 'Report', void)}");
             f.Script("Ready", "Ready."); f.Script("Report", "Report.");
             f.Responder.CurrentPersonality.Scripts["Report"].Priority = 1;
             await f.Service.SayAsync(null, "Earlier.", 4);
@@ -213,7 +214,7 @@ namespace Tests
         {
             var f = NewFixture(SpeechService.Instance);
             await f.Say("Trigger", Mapping());
-            f.Script("Other", "{StopSpeaking()}New.{SpeakAfter('Report', 'Ready', 200)}");
+            f.Script("Other", "{StopSpeaking()}New.{SpeakAfter('Ready', 200, 'Report', void)}");
             f.Script("Report", "Report.");
             await f.Say("Other", null, true);
             await f.Say("Ready", null, true);
@@ -226,7 +227,7 @@ namespace Tests
         {
             var f = NewFixture();
             EDDI.Instance.State["speechresponder_quiet"] = true;
-            f.Script("Trigger", "Immediate.{SpeakAfter('Report', 'Ready', 200)}");
+            f.Script("Trigger", "Immediate.{SpeakAfter('Ready', 200, 'Report', void)}");
             f.Script("Report", "Requested report.");
             await f.Responder.SayAsync(null, "Trigger", sayOutLoud: true, invokedFromVA: true);
             await f.Say("Ready");
@@ -238,8 +239,8 @@ namespace Tests
         public async Task DeferredStopSpeakingKeepsReplacementAndNewWaitButCancelsOtherWork()
         {
             var f = NewFixture(SpeechService.Instance);
-            f.Script("Trigger", "Old.{SpeakAfter('Report', 'Ready', 200)}{SpeakAfter('Other', 'Ready', 200)}");
-            f.Script("Report", "{SpeakAfter('Other', 'Ready', 200)}{StopSpeaking()}Replacement.{SpeakAfter('Other', 'Ready', 200)}");
+            f.Script("Trigger", "Old.{SpeakAfter('Ready', 200, 'Report', void)}{SpeakAfter('Ready', 200, 'Other', void)}");
+            f.Script("Report", "{SpeakAfter('Ready', 200, 'Other', void)}{StopSpeaking()}Replacement.{SpeakAfter('Ready', 200, 'Other', void)}");
             f.Script("Other", "Child.");
             await f.Say("Trigger", null, true);
             await f.Say("Ready");
@@ -256,10 +257,10 @@ namespace Tests
         public async Task CrossWaitingDeferredScriptsCannotReleaseEachOtherWithoutLaterOrdinaryInvocations()
         {
             var f = NewFixture();
-            f.Script("Trigger", "{SpeakAfter('Report', 'Ready', 200)}{SpeakAfter('Other', 'Report', 200)}");
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', void)}{SpeakAfter('Report', 200, 'Other', void)}");
             // Bound the old buggy cycle so a regression fails without hanging the runner.
-            f.Script("Report", "{SetState('count', GetState('count') + 1)}{if GetState('count') < 6: {SpeakAfter('Report', 'Other', 200)}}");
-            f.Script("Other", "{SetState('report', 'Other ran')}{SpeakAfter('Other', 'Report', 200)}");
+            f.Script("Report", "{SetState('count', GetState('count') + 1)}{if GetState('count') < 6: {SpeakAfter('Other', 200, 'Report', void)}}");
+            f.Script("Other", "{SetState('report', 'Other ran')}{SpeakAfter('Report', 200, 'Other', void)}");
             await f.Say("Trigger");
             await f.Say("Ready");
             Assert.AreEqual(1M, EDDI.Instance.State["count"]);
@@ -272,8 +273,8 @@ namespace Tests
         public async Task ChainedDeferralsNeedSubsequentCompletionAndHaveNoDeferredScriptCeiling()
         {
             var f = NewFixture();
-            f.Script("Trigger", string.Concat(Enumerable.Repeat("{SpeakAfter('Report', 'Ready', 200)}", 40)));
-            f.Script("Report", "{SetState('count', GetState('count') + 1)}{SpeakAfter('Other', 'Ready', 200)}");
+            f.Script("Trigger", string.Concat(Enumerable.Repeat("{SpeakAfter('Ready', 200, 'Report', void)}", 40)));
+            f.Script("Report", "{SetState('count', GetState('count') + 1)}{SpeakAfter('Ready', 200, 'Other', void)}");
             f.Script("Other", "{SetState('report', 'Child')}");
             await f.Say("Trigger"); await f.Say("Ready");
             Assert.AreEqual(40M, EDDI.Instance.State["count"]);
@@ -284,7 +285,7 @@ namespace Tests
 
         // A script definition lets the test stop resolution without adding production hooks.
         private sealed class BlockingScript(ManualResetEventSlim entered, ManualResetEventSlim resume,
-            string source = "Report.{SpeakAfter('Other', 'Ready', 200)}") : IScriptDefinition
+            string source = "Report.{SpeakAfter('Ready', 200, 'Other', void)}") : IScriptDefinition
         {
             public string Name => "Report";
             public string Value { get { entered.Set(); Assert.IsTrue(resume.Wait(TimeSpan.FromSeconds(10))); return source; } }
@@ -318,7 +319,7 @@ namespace Tests
         {
             var f = NewFixture(SpeechService.Instance);
             using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim();
-            f.Script("Report", "{StopSpeaking()}{InvokeScript('Block')}Replacement.{SpeakAfter('Other', 'Ready', 200)}");
+            f.Script("Report", "{StopSpeaking()}{InvokeScript('Block')}Replacement.{SpeakAfter('Ready', 200, 'Other', void)}");
             f.Script("Other", "Child.");
             ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Block"] = new BlockingScript(entered, resume, "");
             await f.Say("Trigger", null, true);
@@ -339,19 +340,25 @@ namespace Tests
         {
             var f = NewFixture();
             using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim();
-            f.Script("Trigger", "{SpeakAfter('Report', 'Ready', 200)}{SpeakAfter('Other', 'Ready', 200)}");
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', void)}{SpeakAfter('Ready', 200, 'Other', void)}");
             f.Script("Other", "{SetState('count', GetState('count') + 1)}");
-            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Report"] = new BlockingScript(entered, resume);
+            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Report"] = new BlockingScript(entered, resume, "Report.");
             await f.Say("Trigger");
             var completion = Task.Run(() => f.Say("Ready"), TestContext.CancellationToken );
+            Task duplicate = null;
             try
             {
                 Assert.IsTrue(entered.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken ) );
                 f.Clock.Advance(201);
-                await f.Say("Ready"); // Ready entries cannot be claimed a second time.
+                duplicate = f.Say("Ready"); // Ordinary invocations wait for the current evaluation.
+                Assert.IsFalse(duplicate.IsCompleted);
                 Assert.IsFalse(EDDI.Instance.State.ContainsKey("count"));
             }
-            finally { resume.Set(); await completion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken ); }
+            finally
+            {
+                resume.Set(); await completion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken);
+                if (duplicate != null) { await duplicate.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken); }
+            }
             Assert.AreEqual(1M, EDDI.Instance.State["count"]);
         }
 
@@ -396,7 +403,7 @@ namespace Tests
         {
             var f = NewFixture();
             f.Responder.CurrentPersonality.Scripts[LocationEvent.NAME] = new(LocationEvent.NAME, null, true, "");
-            f.Script("Trigger", "{SpeakAfter('Report', 'Location', 200)}");
+            f.Script("Trigger", "{SpeakAfter('Location', 200, 'Report', void)}");
             // Rebuild the resolver after adding the script.
             f.Responder.CurrentPersonality = f.Responder.CurrentPersonality;
             await f.Say("Trigger", Mapping());
@@ -415,20 +422,20 @@ namespace Tests
             {
                 ["Report"] = new("Report", null, false, ""),
                 ["Ready"] = new("Ready", null, true, ""),
-                ["Test"] = new("Test", null, false, $"{{SpeakAfter('{scriptToSpeak}', '{scriptToWaitFor}', 200)}}")
+                ["Test"] = new("Test", null, false, $"{{SpeakAfter('{scriptToWaitFor}', 200, '{scriptToSpeak}', void)}}")
             };
             DeferredSpeechRequest request = null;
             new ScriptResolver(scripts).resolveFromName("Test", new(), true, r => request = r);
             Assert.IsNotNull(request);
-            Assert.AreEqual("Report", request.ScriptName);
-            Assert.AreEqual("Ready", request.WaitForScript);
+            Assert.AreEqual("Report", request.ScriptIfTriggered);
+            Assert.AreEqual("Ready", request.TriggerScript);
         }
 
         [TestMethod]
         public async Task NormalizedScriptNamesRenderAfterTheNamedCompletionAndPreserveArgs()
         {
             var f = NewFixture();
-            f.Script("Trigger", "{SpeakAfter('  rEpOrT  ', '  rEaDy  ', 200, ['mode': '  Keep Case  '])}");
+            f.Script("Trigger", "{SpeakAfter('  rEaDy  ', 200, '  rEpOrT  ', void, ['mode': '  Keep Case  '])}");
             f.Script("Report", "{SetState('report', args.mode)}Deferred.");
             await f.Say("Trigger", null, true);
             Assert.IsEmpty(f.Messages);
@@ -446,46 +453,373 @@ namespace Tests
                 ["Report"] = new("Report", null, false, ""),
                 ["READY"] = new("READY", null, true, ""),
                 ["Ready"] = new("Ready", null, true, ""),
-                ["Test"] = new("Test", null, false, "{SpeakAfter(' Report ', ' Ready ', 200)}")
+                ["Test"] = new("Test", null, false, "{SpeakAfter(' Ready ', 200, ' Report ', void)}")
             };
             DeferredSpeechRequest request = null;
             new ScriptResolver(scripts).resolveFromName("Test", new(), true, r => request = r);
             Assert.IsNotNull(request);
-            Assert.AreEqual("Report", request.ScriptName);
-            Assert.AreEqual("Ready", request.WaitForScript);
+            Assert.AreEqual("Report", request.ScriptIfTriggered);
+            Assert.AreEqual("Ready", request.TriggerScript);
         }
 
         [TestMethod]
-        public void FunctionRequiresAnAwaitedScriptAndPositiveWaitInTheNewArgumentOrder ()
+        [DataRow("void")]
+        [DataRow("''")]
+        [DataRow("' \t '")]
+        public async Task EmptyTimeoutScriptCancelsSilently(string timeoutScript)
+        {
+            var f = NewFixture();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', " + timeoutScript + ")}");
+            await f.Say("Trigger", Mapping());
+            Assert.AreEqual(1, f.Clock.ActiveTimers, "An empty timeout script must be accepted as a valid wait.");
+            f.Clock.Advance(200);
+            await f.Flush();
+            await f.Say("Ready");
+            Assert.IsFalse(EDDI.Instance.State.ContainsKey("report"));
+            Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ExactlyOneOutcomeRunsAndLateSignalsCannotChangeIt(bool triggered)
+        {
+            var f = NewFixture();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+            f.Script("Report", "{SetState('count', GetState('count') + 1)}Triggered.");
+            f.Script("Other", "{SetState('count', GetState('count') + 1)}Timeout.");
+            await f.Say("Trigger", null, true);
+            f.Clock.Advance(triggered ? 199 : 200);
+            if (triggered) { await f.Say("Ready"); }
+            await f.Flush();
+            f.Clock.Advance(1000);
+            await f.Say("Ready");
+            await f.Flush();
+            Assert.AreEqual(triggered ? "Triggered." : "Timeout.", f.Messages.Single().message);
+            Assert.AreEqual(1M, EDDI.Instance.State["count"]);
+            Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        public async Task TimeoutStartsEvaluationWithoutAnyFurtherInvocations()
+        {
+            var f = NewFixture();
+            using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim(true);
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Other"] =
+                new BlockingScript(entered, resume, "Timeout.");
+            await f.Say("Trigger", null, true);
+            f.Clock.Advance(200);
+            Assert.IsTrue(entered.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken));
+            await f.Flush();
+            Assert.AreEqual("Timeout.", f.Messages.Single().message);
+        }
+
+        [TestMethod]
+        [DataRow(200)]
+        [DataRow(201)]
+        public async Task ExpiredCompletionSelectsTimeoutEvenBeforeTimerCallback(int elapsed)
+        {
+            var f = NewFixture();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+            f.Script("Report", "Triggered."); f.Script("Other", "Timeout.");
+            await f.Say("Trigger", null, true);
+            f.Clock.Now = f.Clock.Now.AddMilliseconds(elapsed); // Deliberately leave the timer unfired.
+            await f.Say("Ready");
+            f.Clock.Advance(1000);
+            await f.Flush();
+            Assert.AreEqual("Timeout.", f.Messages.Single().message);
+            Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        public async Task ConcurrentDeadlineCompletionAndTimerDispatchOnlyOneOutcome()
+        {
+            var f = NewFixture();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+            f.Script("Report", "{SetState('count', GetState('count') + 1)}Triggered.");
+            f.Script("Other", "{SetState('count', GetState('count') + 1)}Timeout.");
+            await f.Say("Trigger", null, true);
+            f.Clock.Now = f.Clock.Now.AddMilliseconds(200);
+            await Task.WhenAll(Task.Run(() => f.Clock.Advance(0), TestContext.CancellationToken),
+                Task.Run(() => f.Say("Ready"), TestContext.CancellationToken));
+            await f.Flush();
+            Assert.AreEqual("Timeout.", f.Messages.Single().message);
+            Assert.AreEqual(1M, EDDI.Instance.State["count"]);
+        }
+
+        [TestMethod]
+        public async Task TimeoutWaitsForSchedulingSpeechAndInheritsContextArgumentsVoiceAndPriority()
+        {
+            var f = NewFixture();
+            using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other', ['mode': 'fallback'])}{InvokeScript('Block')}Trigger.");
+            f.Script("Other", "{SetState('report', cat(event.bodyname, '|', state.genera, '|', args.mode))}Timeout.");
+            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Block"] = new BlockingScript(entered, resume, "");
+            var scheduling = Task.Run(() => f.Say("Trigger", Mapping(), true, 4, "Test voice"), TestContext.CancellationToken);
+            try
+            {
+                Assert.IsTrue(entered.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken));
+                EDDI.Instance.State["genera"] = "Fresh";
+                f.Clock.Advance(200);
+                Assert.IsEmpty(f.Messages);
+                Assert.IsFalse(EDDI.Instance.State.ContainsKey("report"));
+            }
+            finally { resume.Set(); await scheduling.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken); }
+            await f.Flush();
+            CollectionAssert.AreEqual(new[] { "Trigger.", "Timeout." }, f.Messages.Select(s => s.message).ToArray());
+            Assert.AreEqual("Test body|Fresh|fallback", EDDI.Instance.State["report"]);
+            var speech = f.Messages.Last();
+            Assert.AreEqual(4, speech.priority); Assert.AreEqual("Test voice", speech.voice);
+            Assert.AreEqual(BodyMappedEvent.NAME, speech.eventType);
+        }
+
+        [TestMethod]
+        [DataRow("clear")]
+        [DataRow("personality")]
+        [DataRow("reload")]
+        [DataRow("stop")]
+        [DataRow("session")]
+        [DataRow("disable")]
+        public async Task CancellationWhileTimeoutWaitsForExecutionPreventsEvaluation(string cancellation)
+        {
+            var f = NewFixture(SpeechService.Instance);
+            using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+            f.Script("Other", "{SetState('report', 'Should not run')}Timeout.");
+            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Block"] = new BlockingScript(entered, resume, "");
+            await f.Say("Trigger", null, true);
+            var blocking = Task.Run(() => f.Say("Block"), TestContext.CancellationToken);
+            try
+            {
+                Assert.IsTrue(entered.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken));
+                f.Clock.Advance(200);
+                switch (cancellation)
+                {
+                    case "clear": f.Service.ShutUp(); break;
+                    case "personality": f.Responder.CurrentPersonality = f.Responder.CurrentPersonality; break;
+                    case "reload": f.Responder.Reload(); break;
+                    case "stop": f.Responder.Stop(); break;
+                    case "session": await f.Responder.HandleAsync(new CommanderLoadingEvent(Timestamp, "Test", "F0000") { fromLoad = true }); break;
+                    case "disable": EddiVoiceAttackResponder.VoiceAttackInvokationHandler.HandleInvokedCommand("disablespeechresponder"); break;
+                }
+            }
+            finally { resume.Set(); await blocking.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken); }
+            await f.Flush();
+            f.Clock.Advance(1000);
+            await f.Flush();
+            Assert.IsFalse(EDDI.Instance.State.ContainsKey("report"));
+            Assert.IsEmpty(f.Messages); Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        [DataRow(false, false)]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        [DataRow(true, true)]
+        public async Task ClearCancelsQueuedOrdinaryInvocationsButAcceptsNewRequests(bool timeoutIsBlocking, bool disable)
+        {
+            var f = NewFixture(SpeechService.Instance);
+            using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim();
+            f.Responder.CurrentPersonality.Scripts[BodyMappedEvent.NAME] = new(BodyMappedEvent.NAME, null, true,
+                "{SetState('immediate', 'Stale event ran')}Stale event.{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+            f.Responder.CurrentPersonality.Scripts["Queued"] = new("Queued", null, false,
+                "{SetState('count', GetState('count') + 1)}Stale request.");
+            f.Responder.CurrentPersonality = f.Responder.CurrentPersonality;
+            f.Script("Ready", "Fresh request.");
+            if (timeoutIsBlocking) { f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other')}"); }
+            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Other"] = new BlockingScript(entered, resume, "");
+            Task blocking = null; Task waitingEvent = null; Task waitingRequest = null; Task freshRequest = null;
+            try
+            {
+                if (timeoutIsBlocking) { await f.Say("Trigger"); f.Clock.Advance(200); }
+                else { blocking = Task.Run(() => f.Say("Other"), TestContext.CancellationToken); }
+                Assert.IsTrue(entered.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken));
+                waitingEvent = f.Responder.HandleAsync(Mapping());
+                waitingRequest = f.Responder.SayAsync(null, "Queued", sayOutLoud: true, invokedFromVA: true);
+                Assert.IsFalse(waitingEvent.IsCompleted); Assert.IsFalse(waitingRequest.IsCompleted);
+                if (disable) { EddiVoiceAttackResponder.VoiceAttackInvokationHandler.HandleInvokedCommand("disablespeechresponder"); }
+                else { f.Service.ShutUp(); }
+                freshRequest = f.Responder.SayAsync(null, "Ready", sayOutLoud: true, invokedFromVA: true);
+            }
+            finally
+            {
+                resume.Set();
+                foreach (var task in new[] { blocking, waitingEvent, waitingRequest, freshRequest }.Where(t => t != null))
+                {
+                    await task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken);
+                }
+                await f.Flush();
+            }
+            f.Clock.Advance(1000); await f.Flush();
+            Assert.IsFalse(EDDI.Instance.State.ContainsKey("immediate"), "Pre-clear event speech must not evaluate.");
+            Assert.IsFalse(EDDI.Instance.State.ContainsKey("count"), "Pre-clear explicit requests must not evaluate.");
+            Assert.AreEqual("Fresh request.", f.Messages.Single().message);
+            Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task SelfStopCancelsOlderWaitersButKeepsItsReplacementAndNewDeferrals(bool timeoutIsBlocking)
+        {
+            var f = NewFixture(SpeechService.Instance);
+            using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim();
+            f.Script("Trigger", "{SetState('immediate', 'Stale request ran')}Stale.");
+            f.Script("Report", "Child.");
+            if (timeoutIsBlocking)
+            {
+                f.Responder.CurrentPersonality.Scripts["Schedule"] = new("Schedule", null, false,
+                    "{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+                f.Responder.CurrentPersonality = f.Responder.CurrentPersonality;
+            }
+            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Other"] = new BlockingScript(entered, resume,
+                "{StopSpeaking()}Replacement.{SpeakAfter('Ready', 200, 'Report')}");
+            Task blocking = null; Task waiting = null;
+            try
+            {
+                if (timeoutIsBlocking) { await f.Say("Schedule", null, true); f.Clock.Advance(200); }
+                else { blocking = Task.Run(() => f.Say("Other", null, true), TestContext.CancellationToken); }
+                Assert.IsTrue(entered.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken));
+                waiting = f.Say("Trigger", null, true);
+                Assert.IsFalse(waiting.IsCompleted);
+            }
+            finally
+            {
+                resume.Set();
+                if (blocking != null) { await blocking.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken); }
+                if (waiting != null) { await waiting.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken); }
+                await f.Flush();
+            }
+            Assert.IsFalse(EDDI.Instance.State.ContainsKey("immediate"));
+            Assert.AreEqual("Replacement.", f.Messages.Single().message);
+            Assert.AreEqual(1, f.Clock.ActiveTimers);
+            await f.Say("Ready");
+            CollectionAssert.AreEqual(new[] { "Replacement.", "Child." }, f.Messages.Select(s => s.message).ToArray());
+            Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        public async Task LifecycleResetAlsoInvalidatesOrdinaryInvocationsWaitingForExecution()
+        {
+            var f = NewFixture();
+            using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim();
+            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Block"] = new BlockingScript(entered, resume, "");
+            var blocking = Task.Run(() => f.Say("Block"), TestContext.CancellationToken);
+            Task waiting = null;
+            try
+            {
+                Assert.IsTrue(entered.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken));
+                waiting = f.Say("Trigger");
+                Assert.IsFalse(waiting.IsCompleted);
+                f.Responder.CurrentPersonality = f.Responder.CurrentPersonality;
+            }
+            finally
+            {
+                resume.Set(); await blocking.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken);
+                if (waiting != null) { await waiting.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken); }
+            }
+            Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        public async Task TimeoutScriptCanChainButDoesNotReleaseOtherWaits()
+        {
+            var f = NewFixture();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other')}{SpeakAfter('Other', 30000, 'Report', void)}");
+            f.Script("Other", "{SetState('count', GetState('count') + 1)}{SpeakAfter('Ready', 200, 'Report', void)}");
+            f.Script("Report", "{SetState('report', 'Child')}");
+            await f.Say("Trigger");
+            f.Clock.Advance(200); await f.Flush();
+            Assert.AreEqual(1M, EDDI.Instance.State["count"]);
+            Assert.IsFalse(EDDI.Instance.State.ContainsKey("report"));
+            await f.Say("Ready");
+            Assert.AreEqual("Child", EDDI.Instance.State["report"]);
+            Assert.AreEqual(1, f.Clock.ActiveTimers, "Only the wait for an ordinary Other invocation remains.");
+        }
+
+        [TestMethod]
+        public async Task TimeoutStopSpeakingKeepsReplacementAndNewWait()
+        {
+            var f = NewFixture(SpeechService.Instance);
+            f.Script("Trigger", "Old.{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+            f.Script("Other", "{StopSpeaking()}Timeout replacement.{SpeakAfter('Ready', 200, 'Report', void)}");
+            f.Script("Report", "Child.");
+            await f.Say("Trigger", null, true);
+            f.Clock.Advance(200); await f.Flush();
+            Assert.AreEqual("Timeout replacement.", f.Messages.Single().message);
+            await f.Say("Ready");
+            CollectionAssert.AreEqual(new[] { "Timeout replacement.", "Child." }, f.Messages.Select(s => s.message).ToArray());
+        }
+
+        [TestMethod]
+        public async Task ExternalClearDuringTimeoutRenderingStillCancelsItsReplacementAndChild()
+        {
+            var f = NewFixture(SpeechService.Instance);
+            using var entered = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report', 'Other')}");
+            f.Script("Other", "{StopSpeaking()}{InvokeScript('Block')}Timeout.{SpeakAfter('Ready', 200, 'Report', void)}");
+            ((Dictionary<string, IScriptDefinition>)f.Responder.ScriptResolver.Scripts)["Block"] = new BlockingScript(entered, resume, "");
+            await f.Say("Trigger", null, true);
+            try
+            {
+                f.Clock.Advance(200);
+                Assert.IsTrue(entered.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken));
+                f.Service.ShutUp();
+            }
+            finally { resume.Set(); await f.Flush(); }
+            await f.Say("Ready");
+            Assert.IsEmpty(f.Messages); Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task OmittedTimeoutScriptRegistersAWaitAndCancelsSilentlyOnExpiry(bool triggered)
+        {
+            var f = NewFixture();
+            f.Script("Trigger", "{SpeakAfter('Ready', 200, 'Report')}");
+            f.Script("Report", "{SetState('report', 'Ran')}");
+            await f.Say("Trigger");
+            Assert.AreEqual(1, f.Clock.ActiveTimers);
+            if (triggered) { await f.Say("Ready"); }
+            else { f.Clock.Advance(200); await f.Flush(); }
+            Assert.AreEqual(triggered, EDDI.Instance.State.ContainsKey("report"));
+            Assert.AreEqual(0, f.Clock.ActiveTimers);
+        }
+
+        [TestMethod]
+        public void FunctionValidatesTheNewSignatureAndRejectsTheOldOrder()
         {
             var scripts = new Dictionary<string, Script>
             {
                 ["Report"] = new("Report", null, false, "Report"), ["Ready"] = new("Ready", null, true, ""),
-                ["Test"] = new("Test", null, false, "")
+                ["Fallback"] = new("Fallback", null, false, "Fallback"), ["Test"] = new("Test", null, false, "")
             };
             var resolver = new ScriptResolver(scripts);
-            foreach (var expression in new[] { "SpeakAfter('Report', 200)", "SpeakAfter('Report', 200, 'Ready')",
-                "SpeakAfter('Missing', 'Ready', 200)", "SpeakAfter('Report', '', 200)", "SpeakAfter('Report', ' ', 200)",
-                "SpeakAfter('Report', 'Missing', 200)", "SpeakAfter('Report', 3, 200)", "SpeakAfter('Report', 'Ready', 0)",
-                "SpeakAfter('Report', 'Ready', -1)", "SpeakAfter('Report', 'Ready', 30001)", "SpeakAfter('Report', 'Ready', 0.5)",
-                "SpeakAfter('Report', 'Ready', '200')", "SpeakAfter('Report', 'Ready', 200, 3)" })
+            foreach (var expression in new[] {
+                "SpeakAfter('Report', 'Ready', 200)", "SpeakAfter('Report', 'Ready', 200, ['mode': 'old'])",
+                "SpeakAfter('Ready', 200)", "SpeakAfter('Missing', 200, 'Report', void)",
+                "SpeakAfter('', 200, 'Report', void)", "SpeakAfter(3, 200, 'Report', void)",
+                "SpeakAfter('Ready', 200, 'Missing', void)", "SpeakAfter('Ready', 200, ' ', void)",
+                "SpeakAfter('Ready', 200, 3, void)", "SpeakAfter('Ready', 200, 'Report', 'Missing')",
+                "SpeakAfter('Ready', 200, 'Report', 3)", "SpeakAfter('Ready', 200, 'Report', [])",
+                "SpeakAfter('Ready', 0, 'Report', void)", "SpeakAfter('Ready', -1, 'Report', void)",
+                "SpeakAfter('Ready', 30001, 'Report', void)", "SpeakAfter('Ready', 0.5, 'Report', void)",
+                "SpeakAfter('Ready', '200', 'Report', void)", "SpeakAfter('Ready', 200, 'Report', void, 3)" })
             {
                 scripts["Test"].Value = "{" + expression + "}"; var called = false;
-                var output = resolver.resolveFromName("Test", new(), true, _ => called = true);
-                // Cottle rejects incorrect arity without invoking the native function.
-                if (expression != "SpeakAfter('Report', 200)")
-                {
-                    Assert.IsTrue( output?.Contains("error", StringComparison.OrdinalIgnoreCase),
-                        expression + ": " + output);
-                }
+                resolver.resolveFromName("Test", new(), true, _ => called = true);
                 Assert.IsFalse(called, expression);
             }
-            scripts["Test"].Value = "{SpeakAfter('Report', 'Ready', 200, ['mode': 'test'])}";
+            scripts["Test"].Value = "{SpeakAfter(' rEaDy ', 200, ' rEpOrT ', ' fAlLbAcK ', ['mode': 'test'])}";
             DeferredSpeechRequest request = null;
             resolver.resolveFromName("Test", new(), true, r => request = r);
-            Assert.IsNotNull(request); Assert.AreEqual("Ready", request.WaitForScript); Assert.AreEqual(200, request.MaximumWaitMs);
+            Assert.IsNotNull(request);
+            Assert.AreEqual("Ready", request.TriggerScript); Assert.AreEqual(200, request.TimeoutMs);
+            Assert.AreEqual("Report", request.ScriptIfTriggered); Assert.AreEqual("Fallback", request.ScriptIfTimedOut);
             Assert.AreEqual("test", request.Args.Fields.First().Value.AsString);
-            Assert.Contains( "only available", resolver.resolveFromName("Test", new(), true));
+            Assert.Contains("only available", resolver.resolveFromName("Test", new(), true));
         }
     }
 }

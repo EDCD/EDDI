@@ -22,26 +22,24 @@ namespace EddiScriptResolverService.CustomFunctions
 
         public IFunction function => Function.CreateNativeMinMax( ( runtime, values, writer ) =>
         {
-            var scriptName = ResolveScriptName( values[ 0 ] );
+            var triggerScript =  ResolveScriptName( values[ 0 ] )  ?? throw new ArgumentException( "SpeakAfter requires the name of an existing trigger script." );
 
-            if ( scriptName is null )
+            if ( values[ 1 ].Type != ValueContent.Number || values[ 1 ].AsNumber < 1 ||
+                 values[ 1 ].AsNumber > 30000 || values[ 1 ].AsNumber != Math.Truncate( values[ 1 ].AsNumber ) )
             {
-                throw new ArgumentException( "SpeakAfter requires the name of an existing script." );
-            }
-            
-            var waitFor = ResolveScriptName( values[ 1 ] );
-            if ( waitFor is null )
-            {
-                throw new ArgumentException( "SpeakAfter requires the name of an existing script to wait for." );
+                throw new ArgumentException( "SpeakAfter requires a whole-number timeout from 1 to 30000 milliseconds." );
             }
 
-            if ( values[ 2 ].Type != ValueContent.Number || values[ 2 ].AsNumber < 1 ||
-                 values[ 2 ].AsNumber > 30000 || values[ 2 ].AsNumber != Math.Truncate( values[ 2 ].AsNumber ) )
+            var scriptIfTriggered =  ResolveScriptName( values[ 2 ] )  ?? throw new ArgumentException( "SpeakAfter requires the name of an existing script to run when triggered." );
+
+            string scriptIfTimedOut = null;
+            if ( values.Count > 3 && values[ 3 ].Type != ValueContent.Void &&
+                 !( values[ 3 ].Type == ValueContent.String && string.IsNullOrWhiteSpace( values[ 3 ].AsString ) ) )
             {
-                throw new ArgumentException( "SpeakAfter requires a whole-number maximum wait from 1 to 30000 milliseconds." );
+                scriptIfTimedOut = ResolveScriptName( values[ 3 ] ) ?? throw new ArgumentException( "SpeakAfter requires an existing timeout script, void, or an empty string." );
             }
 
-            var args = values.Count > 3 ? values[ 3 ] : Value.EmptyMap;
+            var args = values.Count > 4 ? values[ 4 ] : Value.EmptyMap;
             if ( args.Type is not ValueContent.Void and not ValueContent.Map )
             {
                 throw new ArgumentException( "SpeakAfter arguments must be a map." );
@@ -52,9 +50,10 @@ namespace EddiScriptResolverService.CustomFunctions
                 throw new InvalidOperationException( "SpeakAfter is only available during Speech Responder script evaluation." );
             }
 
-            Schedule( new DeferredSpeechRequest( scriptName, waitFor, (int)values[ 2 ].AsNumber, args ) );
+            Schedule( new DeferredSpeechRequest( triggerScript, (int)values[ 1 ].AsNumber,
+                scriptIfTriggered, scriptIfTimedOut, args ) );
             return string.Empty;
-        }, 3, 4 );
+        }, 3, 5 );
 
         private string ResolveScriptName ( Value value )
         {
