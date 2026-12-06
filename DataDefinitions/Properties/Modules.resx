@@ -722,4 +722,20 @@
     <value>Mark II Large Planetary Vehicle Hangar</value>
     <comment>Module MKIILargeBuggyBay</comment>
   </data>
+  <data name="ScanJammer" xml:space="preserve">
+    <value>Scanner Scrambler</value>
+    <comment>Module ScanJammer</comment>
+  </data>
+  <data name="ManifestScanNeutraliser" xml:space="preserve">
+    <value>Manifest Scan Neutraliser</value>
+    <comment>Module ManifestScanNeutraliser</comment>
+  </data>
+  <data name="FsdDestabilizerMineLauncher" xml:space="preserve">
+    <value>FSD Destabilizer Mine Launcher</value>
+    <comment>Module FsdDestabilizerMineLauncher</comment>
+  </data>
+  <data name="SilentRunning_MkII" xml:space="preserve">
+    <value>Emissions Sink Stabiliser</value>
+    <comment>Module Int_SilentRunning_MkII</comment>
+  </data>
 </root>

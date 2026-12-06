@@ -322,4 +322,8 @@ If transporting via taxi or dropship</comment>
     <value>your</value>
     <comment>e.g. *your* Anaconda Mk. II</comment>
   </data>
+  <data name="yourCopperhead" xml:space="preserve">
+    <value>your</value>
+    <comment>e.g. *your* Copperhead</comment>
+  </data>
 </root>

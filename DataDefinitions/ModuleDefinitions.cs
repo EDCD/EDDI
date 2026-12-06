@@ -1210,6 +1210,18 @@ namespace EddiDataDefinitions
         public static readonly Module anacondamkii_armour_mirrored = new( "anacondamkii_armour_mirrored", "MirroredSurfaceComposite_Ablative_MkII", 1, "A", 818807473 );
         public static readonly Module anacondamkii_armour_reactive = new( "anacondamkii_armour_reactive", "ReactiveSurfaceComposite_Ablative_MkII", 1, "A", 907348010 );
         public static readonly Module int_largecargorack_size6_class1 = new( "int_largecargorack_size6_class1", "CargoRack", 6, "D", 587396 );
+        public static readonly Module int_largecargorack_size5_class1 = new( "int_largecargorack_size5_class1", "CargoRack", 5, "D", 190000 );
+        public static readonly Module Hpt_ScanJammer = new( "Hpt_ScanJammer", "ScanJammer", 0, "F", 8240171); // Scanner Scrambler
+        public static readonly Module Hpt_ManifestScanNeutraliser = new( "Hpt_ManifestScanNeutraliser", "ManifestScanNeutraliser", 0, "E", 1041477); // Manifest Scan Neutraliser
+        public static readonly Module Hpt_FsdDestabiliserMineLauncher_Fixed_Small = new( "Hpt_FsdDestabiliserMineLauncher_Fixed_Small", "FsdDestabilizerMineLauncher", 1, "I", 1849791, ModuleMount.Fixed); // FSD Destabilizer Mine Launcher
+        public static readonly Module Hpt_FsdDestabiliserMineLauncher_Fixed_Medium = new( "Hpt_FsdDestabiliserMineLauncher_Fixed_Medium", "FsdDestabilizerMineLauncher", 2, "I", 3768226, ModuleMount.Fixed); // FSD Destabilizer Mine Launcher
+        public static readonly Module Hpt_FsdDestabiliserMineLauncher_Fixed_Large = new( "Hpt_FsdDestabiliserMineLauncher_Fixed_Large", "FsdDestabilizerMineLauncher", 3, "I", 6256140, ModuleMount.Fixed); // FSD Destabilizer Mine Launcher
+        public static readonly Module Int_SilentRunning_MkII_Size2_Class3 = new( "Int_SilentRunning_MkII_Size2_Class3", "SilentRunning_MkII", 2, "F", 1345297 ); // Emissions Sink Stabilizer
+        public static readonly Module MediumSmuggler01_Armour_Grade1 = new( "MediumSmuggler01_Armour_Grade1", "LightweightAlloy", 1, "C", 0 );
+        public static readonly Module MediumSmuggler01_Armour_Grade2 = new( "MediumSmuggler01_Armour_Grade2", "ReinforcedAlloy", 1, "B", 29299891 );
+        public static readonly Module MediumSmuggler01_Armour_Grade3 = new( "MediumSmuggler01_Armour_Grade3", "MilitaryGradeComposite", 1, "A", 65924756 );
+        public static readonly Module MediumSmuggler01_Armour_Mirrored = new( "MediumSmuggler01_Armour_Mirrored", "MirroredSurfaceComposite", 1, "A", 155802171 );
+        public static readonly Module MediumSmuggler01_Armour_Reactive = new( "MediumSmuggler01_Armour_Reactive", "ReactiveSurfaceComposite", 1, "A", 172649607 );
 
         // Various free modules that show up in SRVs, fighters and training; not used anywhere but note them here so that they do not throw errors when encountered
         public static readonly Module Hpt_PulseLaser_Fixed_SmallFree = new( "Hpt_PulseLaser_Fixed_SmallFree", "PulseLaser", 1, "F", 0, ModuleMount.Fixed);
@@ -1245,7 +1257,7 @@ namespace EddiDataDefinitions
         public static readonly Module Int_CodexScanner = new( "Int_CodexScanner", "CompositionScanner", 0, "I", -1);
         public static readonly Module Int_Colonisation = new( "Int_Colonisation", "ColonisationSuite", 1, "I", 0 );
 
-        // Vessel-specific modules
+        // Ship-launched vessel modules
         public static readonly Module Hpt_BeamLaser_Fixed_Empire_Fighter = new( "Hpt_BeamLaser_Fixed_Empire_Fighter", "BeamLaser", 1, "I", 0);
         public static readonly Module Hpt_BeamLaser_Fixed_Fed_Fighter = new( "Hpt_BeamLaser_Fixed_Fed_Fighter", "BeamLaser", 1, "I", 0);
         public static readonly Module Hpt_BeamLaser_Fixed_Indie_Fighter = new( "Hpt_BeamLaser_Fixed_Indie_Fighter", "BeamLaser", 1, "I", 0);
