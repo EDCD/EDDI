@@ -8,11 +8,12 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * Add support for the Rhino mining SRV.
     * Fixed EDDI failing to verbally announce new EDDI releases when EDDI starts up.
     * Fixed station services and landing pads lost after reloading saved data (#2860). (Thanks to @Cmdr Evolution)
-    * Various bug fixes from telemetry.
     * `Mission` object definition revised.
       * Removed the `Claim` status for missions.
       * Added a separate `claimable` boolean that is set to true when EDDI has gathered evidence demonstrating that the mission is claimable.
       * Added `progress` and `progressKnown` fields to indicate the current progress of the mission and whether progress evidence is gatherable via EDDI's mission progress tracking.
+    * Updated star probability distributions.
+    * Various bug fixes from telemetry.
   * Events
     * `Game mode changed` added, triggered when joining or leaving an Operation or CQC combat.
     * `Vessel launched` updated to add new field `loadoutDescription`.
