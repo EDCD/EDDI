@@ -956,6 +956,73 @@ namespace Tests
         }
 
         [TestMethod]
+        [DataRow( "$Operations_ExtremeCZ_BodySite_Name:#index=1;", "Operations_ExtremeCZ_BodySite", "Extreme Conflict Zone", 1 )]
+        [DataRow( "$Operations_Runner_Name:#index=1;", "Operations_Runner", "Operation Runner", 1 )]
+        [DataRow( "$Operations_ExtremeCZ_BodySite_Name:#index=3;", "Operations_ExtremeCZ_BodySite", "Extreme Conflict Zone", 3 )]
+        [DataRow( "$Operations_Runner_Name:#index=2;", "Operations_Runner", "Operation Runner", 2 )]
+        public void SignalSourceParsing_RecognizesOperations ( string edName, string expectedEdName, string expectedName, int expectedIndex )
+        {
+            var source = SignalSource.FromEDName( edName );
+
+            Assert.IsNotNull( source );
+            Assert.AreNotSame( SignalSource.GenericSignalSource, source );
+            Assert.AreEqual( expectedEdName, source.edname );
+            Assert.AreEqual( expectedName, source.invariantName );
+            Assert.AreEqual( expectedIndex, source.index );
+            Assert.IsNull( source.threatLevel );
+        }
+
+        [TestMethod]
+        [DataRow( "Alexandrite", "Alexandrite" )]
+        [DataRow( "Benitoite", "Benitoite" )]
+        [DataRow( "Bromellite", "Bromellite" )]
+        [DataRow( "Grandidierite", "Grandidierite" )]
+        [DataRow( "LowTemperatureDiamond", "Low Temperature Diamonds" )]
+        [DataRow( "Monazite", "Monazite" )]
+        [DataRow( "Musgravite", "Musgravite" )]
+        [DataRow( "Opal", "Void Opal" )]
+        [DataRow( "Painite", "Painite" )]
+        [DataRow( "Platinum", "Platinum" )]
+        [DataRow( "Rhodplumsite", "Rhodplumsite" )]
+        [DataRow( "Serendibite", "Serendibite" )]
+        [DataRow( "Tritium", "Tritium" )]
+        [DataRow( "FutureHotspotMineral", "futurehotspotmineral" )]
+        public void SignalSourceParsing_RecognizesAnyRingHotspot ( string commodity, string expectedName )
+        {
+            var edName = $"$SAA_RingHotspot:#type=${commodity}_name;;";
+            var source = SignalSource.FromEDName( edName );
+
+            Assert.IsNotNull( source );
+            Assert.AreNotSame( SignalSource.GenericSignalSource, source );
+            Assert.AreEqual( edName, source.edname );
+            Assert.AreEqual( $"{expectedName} Hotspot", source.invariantName );
+            Assert.AreEqual( $"{CommodityDefinition.FromEDName( commodity ).localizedName} Hotspot", source.localizedName );
+            Assert.AreEqual( 0, source.index );
+            Assert.IsNull( source.threatLevel );
+        }
+
+        [TestMethod]
+        public void SignalSourceParsing_DoesNotTreatBareCommodityAsHotspot ()
+        {
+            Assert.AreSame( SignalSource.GenericSignalSource, SignalSource.FromEDName( "$Platinum_name;" ) );
+        }
+
+        [TestMethod]
+        public void SignalSourceParsing_PreservesRingHotspotIndex ()
+        {
+            var source = SignalSource.FromEDName( "$SAA_RingHotspot:#type=$Platinum_name;:#index=3;" );
+
+            Assert.AreEqual( "Platinum Hotspot", source.invariantName );
+            Assert.AreEqual( 3, source.index );
+        }
+
+        [TestMethod]
+        public void SignalSourceParsing_MissingHotspotCommodityUsesGenericFallback ()
+        {
+            Assert.AreSame( SignalSource.GenericSignalSource, SignalSource.FromEDName( "$SAA_RingHotspot:#type=;" ) );
+        }
+
+        [TestMethod]
         public void TestShipSpokenName1 ()
         {
             var ship = new Ship();

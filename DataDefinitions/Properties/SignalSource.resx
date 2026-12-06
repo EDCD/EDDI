@@ -461,4 +461,16 @@
     <value>Planetary Mining Location</value>
     <comment>Planetary Mining Location</comment>
   </data>
+  <data name="Operations_ExtremeCZ_BodySite" xml:space="preserve">
+    <value>Extreme Conflict Zone</value>
+    <comment>Operations conflict zone signal source</comment>
+  </data>
+  <data name="Operations_Runner" xml:space="preserve">
+    <value>Operation Runner</value>
+    <comment>Operations deployment vessel signal source</comment>
+  </data>
+  <data name="SAA_RingHotspot" xml:space="preserve">
+    <value>{0} Hotspot</value>
+    <comment>Ring mining hotspot; {0} is the commodity name</comment>
+  </data>
 </root>

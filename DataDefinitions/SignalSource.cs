@@ -1,6 +1,7 @@
 ﻿using JetBrains.Annotations;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Utilities;
 
@@ -36,6 +37,9 @@ namespace EddiDataDefinitions
             var CombatZoneThargoidVeryHigh = new SignalSource("Warzone_TG_VeryHigh");
 
             var CombatZonePowerplayMedium = new SignalSource("Warzone_Powerplay_Med");
+
+            var OperationsExtremeConflictZone = new SignalSource("Operations_ExtremeCZ_BodySite");
+            var OperationsRunner = new SignalSource("Operations_Runner");
 
             var Aftermath = new SignalSource("USS_Type_Aftermath", "USS_SalvageHaulageWreckage");
             var Anomaly = new SignalSource("USS_Type_Anomaly");
@@ -201,6 +205,8 @@ namespace EddiDataDefinitions
                     .Replace(";", "")
                     .Replace("_name", "", StringComparison.OrdinalIgnoreCase);
 
+                var isRingHotspot = tidiedFrom.StartsWith("SAA_RingHotspot:#type=", StringComparison.OrdinalIgnoreCase);
+
                 // Remove various prefix and suffix tags from non-USS sources
                 if (!tidiedFrom.StartsWith("USS_", StringComparison.OrdinalIgnoreCase ) )
                 {
@@ -278,7 +284,18 @@ namespace EddiDataDefinitions
                 }
 
                 // Find our signal source
-                if (AllOfThem.Any(s => s.edname.Equals(tidiedFrom.Trim(), StringComparison.InvariantCultureIgnoreCase)))
+                if (isRingHotspot && !string.IsNullOrWhiteSpace(tidiedFrom))
+                {
+                    var commodity = CommodityDefinition.FromEDName(tidiedFrom.Trim());
+                    result = new SignalSource(from)
+                    {
+                        fallbackInvariantName = string.Format(
+                            resourceManager.GetString("SAA_RingHotspot", CultureInfo.InvariantCulture), commodity.invariantName),
+                        fallbackLocalizedName = string.Format(
+                            resourceManager.GetString("SAA_RingHotspot"), commodity.localizedName)
+                    };
+                }
+                else if (AllOfThem.Any(s => s.edname.Equals(tidiedFrom.Trim(), StringComparison.InvariantCultureIgnoreCase)))
                 {
                     result = ResourceBasedLocalizedEDName<SignalSource>.FromEDName(tidiedFrom.Trim());
                 }
