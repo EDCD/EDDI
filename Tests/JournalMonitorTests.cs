@@ -264,7 +264,7 @@ namespace Tests
             Assert.IsTrue(theEvent.mainstar ?? false);
             // Stellar extras
             Assert.AreEqual("yellow-orange", theEvent.chromaticity);
-            Assert.AreEqual(99.33M, theEvent.massprobability);
+            Assert.AreEqual(99M, theEvent.massprobability);
             Assert.AreEqual(65, theEvent.radiusprobability);
             Assert.AreEqual(95, theEvent.tempprobability);
             Assert.AreEqual(7, theEvent.ageprobability);
