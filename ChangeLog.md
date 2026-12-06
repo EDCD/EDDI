@@ -34,8 +34,8 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Mission check system` updated to use the new `claimable` mission property. 
       * `Mission redirected` updated to use the new `claimable` mission property. 
       * `Mission expired` updated to provide slightly more detailed information about the mission and its expiration.
-      * `Star report` updated to fix a syntax error dealing with ring descriptions. 
-      * `Surface signals detected` updated to incorporate planetary mining locations. (#2863) (Thanks to @philippe015)
+      * `Star report` updated to fix a syntax error dealing with ring descriptions. (#2863) (Thanks to @philippe015) 
+      * `Surface signals detected` updated to incorporate planetary mining locations and the Rhino SRV.
       * `System materials report` updated to support multiple planetary vehicle hangar types. 
       * `System scan complete` updated to support multiple planetary vehicle hangar types. 
 
