@@ -231,7 +231,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": null,
+      "script": "{OneOf(\"Transport booking cancelled\", \"Transport reservation cancelled\")}.",
       "default": true,
       "name": "Cancel transport",
       "description": "Triggered when canceling a taxi or deployment for on foot combat"
