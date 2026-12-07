@@ -957,7 +957,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": null,
+      "script": "{OneOf(\"Dropship deployment complete\", \"You have deployed from the dropship\")}.",
       "name": "Dropship deployment",
       "description": "Triggered when exiting a military dropship at an on-foot conflict zone"
     },
