@@ -31,6 +31,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Body report summary` updated to fix a syntax error dealing with a body's rotation period and with ring descriptions. (#2863) (Thanks to @philippe015)
       * `Book transport` default script added.
       * `Cancel transport` default script added.
+      * `Carrier jump engaged` updated to use the event variables `event.originId64` and `event.id64` for describing changes to the galactic region.
       * `FSD engaged` updated to use explicit `departuresystem` and `arrivalsystem` variables for clearer jump context and to pass an explicit `arrivalsystem` allegiance into the `Honorific` script invocation (#2854).
       * `Honorific` updated to allow an `allegiance` optional argument to be passed during invocation (#2854).
       * `Mission check galaxy` updated to use the new `claimable` mission property. 
