@@ -177,7 +177,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": null,
+      "script": "{if event.transporttype = \"Taxi\":\r\n    Taxi booked\r\n|else:\r\n    Dropship transport booked\r\n}\r\n{if event.destination:\r\n    to {PronounceForContext(event.destination, \"station\")}\r\n}\r\n{if event.starsystem:\r\n    in the {PronounceForContext(event.starsystem, \"starsystem\")} system\r\n}\r\n{if event.price > 0:\r\n    for {Approximate(event.price)} credits\r\n}.",
       "default": true,
       "name": "Book transport",
       "description": "Triggered when booking a taxi or deployment for on foot combat"
