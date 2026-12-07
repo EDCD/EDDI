@@ -643,7 +643,7 @@
     },
     "Controlling fighter": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{OneOf(\"Neural link\", \"Link\", \"Uplink\")} {Occasionally(2, \"to fighter\")} {OneOf(\"initiated\", \"established\", \"engaged\")}.",
       "default": true,
@@ -652,7 +652,7 @@
     },
     "Controlling ship": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{OneOf(\"Neural link\", \"Link\", \"Uplink\")} {OneOf(\"terminated\", \"disengaged\")}.",
       "default": true,
@@ -876,7 +876,7 @@
     },
     "Died": {
       "enabled": true,
-      "priority": 3,
+      "priority": 1,
       "responder": true,
       "script": "{if vehicle = \"Ship\":\r\n    {ShipName()} was {Occasionally(2, \"just\")}\r\n    {OneOf(\"destroyed\", \"demolished\")}\r\n|elif vehicle = \"Fighter\":\r\n    Your fighter was {Occasionally(2, \"just\")}\r\n    {OneOf(\"destroyed\", \"demolished\")}\r\n|elif vehicle = \"SRV\":\r\n    Your {SpellOut(\"SRV\")} was {Occasionally(2, \"just\")}\r\n    {OneOf(\"destroyed\", \"demolished\")}\r\n|elif vehicle = \"Taxi\":\r\n    Your taxi was {Occasionally(2, \"just\")}\r\n    {OneOf(\"destroyed\", \"demolished\")}\r\n|elif vehicle = \"Multicrew\":   \r\n    The ship was {Occasionally(2, \"just\")}\r\n    {OneOf(\"destroyed\", \"demolished\")}\r\n|elif vehicle = \"On Foot\":\r\n    You were {Occasionally(2, \"just\")}\r\n    {OneOf(\"critically injured\", \"incapacitated\")}\r\n}\r\n\r\n{if len(event.killers) > 0:\r\n    {set killerDescriptions to []}\r\n    {for killer in event.killers:\r\n        {set killerDescription to:\r\n            by\r\n            {if StartsWithVowel(killer.rating): an |else: a }\r\n            {if find(killer.name, \"Cmdr \") >= 0:\r\n                {_ Commander }\r\n                {killer.rating}-ranked\r\n                {token(killer.name, \" \", 0, \"Commander \")}\r\n                in \r\n                {if StartsWithVowel(killer.equipment): an |else: a }\r\n                {killer.equipment}   \r\n            |else:\r\n                {_ Generic NPC }\r\n                a {killer.rating}-ranked\r\n                {killer.equipment}                \r\n            }\r\n        }\r\n        {set killerDescriptions to cat(killerDescriptions, [killerDescription])}    \r\n    }\r\n    {List(killerDescriptions)}\r\n}",
       "default": true,
@@ -1007,7 +1007,7 @@
     },
     "Entered CQC": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "Entering close-quarters combat.",
       "default": true,
@@ -1016,7 +1016,7 @@
     },
     "Entered normal space": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fsd')}\r\n{SetState('eddi_context_last_action', 'disengage')}\r\n{SetState('eddi_context_system_name', event.systemname)}\r\n{SetState('eddi_context_system_address', event.systemAddress)}\r\n{SetState('eddi_context_body_type', event.bodytype)}\r\n{SetState('eddi_context_body_system', event.systemname)}\r\n\r\n{set station_notifications to:\r\n    {set station_missions to InvokeScript(\"Mission check station\")}\r\n    {set station_crimes to InvokeScript(\"Crime check station\")}\r\n    {if station_missions || station_crimes:\r\n        {_ Pause for station ATC before speaking again _}\r\n        {Pause(5000)}\r\n        Information:\r\n        {if station_missions:\r\n            {Pause(500)}\r\n            {station_missions}\r\n        }\r\n        {if station_crimes:\r\n            {Pause(500)}\r\n            {station_crimes}\r\n        }\r\n    }\r\n}\r\n\r\n{Pause(500)}\r\n\r\n{OneOf(\"{ShipName()} has\", \"\")} \r\n{OneOf(\"left supercruise\", \"{OneOf('entered', 'returned to', 'dropped to')} normal space\")}\r\n\r\n{if event.bodytype_invariant = 'Station':\r\n    {SetState('eddi_context_station_name', event.body)}\r\n    {set reportStation to StationDetails(event.body, event.system)}\r\n    {OneOf(\"near\", \"close to\", \"in the vicinity of\")}\r\n    {PronounceForContext(reportStation.model, \"station\")}, {PronounceForContext(event.body, \"body\")}\r\n    {station_notifications}\r\n|else:\r\n    {SetState('eddi_context_body_name', event.body)}\r\n    {if event.bodytype_invariant = 'Planet':\r\n        {OneOf(\"near\", \"close to\", \"in the vicinity of\")}\r\n    {set time to SecondsSince(0) - state.eddi_context_approach_time}\r\n        {if time < 60:\r\n            {set settlement to state.eddi_context_last_settlement}\r\n            {set reportStation to StationDetails(settlement, event.system)}\r\n            {if reportStation:\r\n                {SetState('eddi_context_body_name', settlement)}\r\n                {if reportStation.Model.invariantName != \"Unknown Station\" && find(reportStation.Model.invariantName, \"Construction Site\") < 0:\r\n                    {PronounceForContext(reportStation.model, \"station\")},\r\n                } \r\n                {PronounceForContext(settlement, \"station\")}\r\n                {station_notifications}\r\n            |else:\r\n                {PronounceForContext(settlement, \"station\")}\r\n            }\r\n        |else:\r\n            {set reportBody to BodyDetails(event.body, event.system)}\r\n            {reportBody.bodytype)} {PronounceForContext(reportBody.name, \"body\")}\r\n        }\r\n    |elif event.bodytype_invariant = 'Star':\r\n        {set reportBody to BodyDetails(event.body, event.system)}\r\n        {OneOf(\"near\", \"close to\", \"in the vicinity of\")} {reportBody.bodytype)} {PronounceForContext(reportBody.name, \"body\")}\r\n\r\n    |elif event.bodytype_invariant = 'Planetary Ring':\r\n        {OneOf(\"near\", \"close to\", \"in the vicinity of\")} \r\n        {event.bodytype} {PronounceForContext(token(event.body,\" Ring\",0), \"body\")}\r\n    }.\r\n}",
       "default": true,
@@ -1025,7 +1025,7 @@
     },
     "Entered supercruise": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fsd')}\r\n{SetState('eddi_context_last_action', 'engage')}\r\n\r\n{Pause(1000)}\r\n\r\n{Occasionally(2, \"{ShipName()} has\")} {OneOf(\"entered\", \"jumped to\")} supercruise.\r\n\r\n{_ Report on the state of any pending fines, bounties, or claims }\r\n{if state.eddi_context_criminal_record_change:\r\n    {set crimeCheck to InvokeScript(\"Crime check system\")}\r\n    {if crimeCheck:\r\n        {Pause(1000)}\r\n        {crimeCheck}\r\n    }\r\n    {SetState('eddi_context_criminal_record_change', false)}\r\n}",
       "default": true,
@@ -1106,7 +1106,7 @@
     },
     "FSD engaged": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fsd')}\r\n{SetState('eddi_context_last_action', 'engage')}\r\n{SetState('eddi_context_fsd_target', event.target)}\r\n\r\n{if event.target = 'Hyperspace':\r\n\r\n    {_ Add/update context to represent a jump }\r\n    {SetState('eddi_context_last_subject', 'jump')}\r\n    {SetState('eddi_context_last_action', 'start')}\r\n    {SetState('eddi_context_system_name', event.systemname)}\r\n    {SetState('eddi_context_system_address', event.systemAddress)}\r\n\r\n    {set departuresystem to system}\r\n    {set arrivalsystem to SystemDetails(event.systemAddress)}\r\n\r\n    {_ Wait for the FSD countdown and initial jump }\r\n    {Pause(5000)}\r\n\r\n    {OneOf(\"Destination confirmed\",\"Jump in progress\",\"Telemetry obtained\")}.\r\n    {ShipName()} is {OneOf(\"heading to\", \"on route to\", \"travelling to\", \"in transit to\")} the {PronounceForContext(arrivalsystem.name, \"starsystem\")} system\r\n    {if departuresystem.id64.region.regionId != arrivalsystem.id64.region.regionId:\r\n        in the {arrivalsystem.id64.region.regionName} region\r\n    }.\r\n\r\n    {if (departuresystem.allegiance != arrivalsystem.allegiance) &&\r\n        ((departuresystem.allegiance != \"None\" && departuresystem.allegiance != \"Independent\") &&\r\n        (arrivalsystem.allegiance = \"None\" || arrivalsystem.allegiance = \"Independent\")):\r\n        You {OneOf(\"are leaving\", \"have left\", \"are no longer in\")} {departuresystem.allegiance} space.\r\n    }\r\n\r\n    {if departuresystem.allegiance && arrivalsystem.allegiance &&\r\n        departuresystem.allegiance != arrivalsystem.allegiance &&\r\n        arrivalsystem.allegiance != \"None\":\r\n        You {OneOf(\"are now in\", \"have entered\", \"are entering\")} {arrivalsystem.allegiance} space.\r\n        {if arrivalsystem.allegiance = \"Alliance\" || arrivalsystem.allegiance = \"Empire\" || arrivalsystem.allegiance = \"Federation\":\r\n            Welcome back {InvokeScript(\"Honorific\", [\"allegiance\": arrivalSystem.allegiance])}.\r\n        }\r\n    }\r\n\r\n    {if !arrivalsystem.population && departuresystem.population:\r\n        {OneOf(\"This system is not populated\",\"There is no human presence here\", \"Humans have yet to colonise this system\")}.\r\n    |elif arrivalsystem.population:\r\n        {if SecondsSince(arrivalsystem.lastVisitSeconds) > 3600:\r\n            {InvokeScript(\"System report\")}\r\n        }\r\n    }\r\n\r\n    {if arrivalsystem.visits = 0:\r\n        This is your first visit to this system.\r\n    |elif arrivalsystem.visits = 1:\r\n        This is your second visit to this system.\r\n    |elif arrivalsystem.visits = 2:\r\n        {Occasionally(2, \"This is your third visit to this system.\")}\r\n    |elif arrivalsystem.visits = 3:\r\n        {Occasionally(2, \"This is your fourth visit to this system.\")}\r\n    |else:\r\n        {Occasionally(3, \"You have visited this system {arrivalsystem.visits} times.\")}\r\n    }\r\n\r\n    {if arrivalsystem.comment:\r\n        You made a {OneOf(\"note\", \"comment\", \"remark\")} {OneOf(\"about\", \"for\", \"on\")} this system.  It {OneOf(\"is as follows\", \"says\", \"reads\", \"is\")} {arrivalsystem.comment}.\r\n    }\r\n}",
       "default": true,
@@ -1187,8 +1187,8 @@
     },
     "Game mode change": {
       "enabled": true,
-      "priority": 3,
-      "responder": false,
+      "priority": 2,
+      "responder": true,
       "script": null,
       "default": true,
       "name": "Game mode change",
@@ -1196,7 +1196,7 @@
     },
     "Glide": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fsd')}\r\n{SetState('eddi_context_last_action', 'glide')}\r\n{SetState('eddi_context_system_name', event.systemname)}\r\n{SetState('eddi_context_system_address', event.systemAddress)}\r\n{SetState('eddi_context_body_name', event.bodyname)}\r\n{SetState('eddi_context_body_system', event.systemname)}\r\n{SetState('eddi_context_body_system_address', event.systemAddress)}\r\n\r\n{if event.gliding:\r\n    Glide {Occasionally(2, \"mode\")} \r\n    {OneOf(\"engaged.\", \"initiated.\")}\r\n\r\n    {Pause(1000)}\r\n    {set body to BodyDetails(event.body, event.system)}\r\n    {if !body.name || body.name = \"\" || !body.gravity:\r\n        Planetary approach data not available.\r\n    |else:\r\n        {if body.landable:\r\n            {set gravity to round(body.gravity,2)}\r\n            {if gravity > 4:\r\n                {if vehicle = \"Ship\": Danger! }\r\n                {set gravityDescription to \"an extremely high gravity world\"}\r\n            |elif gravity > 2:\r\n                {if vehicle = \"Ship\": Caution! }\r\n                {set gravityDescription to \"a high gravity world\"}\r\n            |elif gravity > 0.5:\r\n                {if vehicle = \"Ship\": Warning! }\r\n                {set gravityDescription to \"a medium gravity world\"}\r\n            |else:\r\n                {set gravityDescription to \"a low gravity world\"}\r\n            }\r\n            {body.bodytype} {PronounceForContext(body.shortname, \"body\")} is {gravityDescription}, at {gravity} G.\r\n        }\r\n    }\r\n|else:\r\n    Glide completed.\r\n}",
       "default": true,
@@ -1232,7 +1232,7 @@
     },
     "Hardpoints": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -1241,7 +1241,7 @@
     },
     "Heat damage": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{Occasionally(2, \"Danger:\")}\r\nHeat damage.",
       "default": true,
@@ -1250,7 +1250,7 @@
     },
     "Heat warning": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{Occasionally(2, \"Warning:\")}\r\nHeat levels beyond operating tolerance.",
       "default": true,
@@ -1277,7 +1277,7 @@
     },
     "Hull damaged": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{if event.vehicle = vehicle:\r\n    {if event.health < 40:\r\n        Danger:\r\n    |elif event.health < 60:\r\n        Warning:\r\n    |elif event.health < 80:\r\n        Caution:\r\n    }\r\n    {OneOf(\"Hull\", \"Hull integrity\", \"Integrity\", \"Structural integrity\")} {Occasionally(3, \"is\")} at {event.health}%.\r\n}\r\n",
       "default": true,
@@ -1286,7 +1286,7 @@
     },
     "Hyperdicted": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -1304,7 +1304,7 @@
     },
     "Jet cone boost": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{Pause(1000)}\r\nFrame shift drive boosted by {Approximate(event.boost * 100)} percent.",
       "default": true,
@@ -1313,7 +1313,7 @@
     },
     "Jet cone damage": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -1322,7 +1322,7 @@
     },
     "Jumped": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'jump')}\r\n{SetState('eddi_context_last_action', 'complete')}\r\n{SetState('eddi_context_system_name', event.system)}\r\n{SetState('eddi_context_system_address', event.systemAddress)}\r\n{SetState('eddi_context_fuel_remaining', event.fuelremaining)}\r\n{SetState('eddi_context_fuel_used', event.fuelused)}\r\n{SetState('eddi_context_wanted_list', \"\")}\r\n\r\n{InvokeScript('Fuel check')}\r\n{Pause(1000)}\r\n\r\n{set reportsystem to SystemDetails(event.systemAddress)}\r\n{if len(homesystem.name) > 0: \r\n    {if reportsystem.name = homesystem.name:\r\n        Welcome home, {InvokeScript(\"Honorific\")}.\r\n    |else:\r\n        {set ReportDistanceFromHome() to:\r\n            {if reportsystem.distancefromhome:\r\n                {return cat(\r\n                    OneOf(\"You are\", \"Current location is\", \"You are now\"), \" \",\r\n\t                Approximate(reportsystem.distancefromhome), \" lightyears from \",\r\n    \t            OneOf(\"home\", PronounceForContext(homesystem.name, 'starsystem')), \".\"\r\n    \t        )}\r\n    \t    |elif carrier.currentStarSystem:\r\n                {set toSystem to SystemDetails(carrier.currentStarSystem)}\r\n\t            {set dist to round(Distance(system.x, system.y, system.z, toSystem.x, toSystem.y, toSystem.z))}\r\n                {return cat(\r\n                    OneOf(\"You are\", \"Current location is\", \"You are now\"), \" \",\r\n\t                Approximate(dist), \" lightyears from \",\r\n\t                OneOf(\"home\", carrier.name), \".\"\r\n\t            )}\r\n\t        }\r\n        } \r\n        {Occasionally(7, ReportDistanceFromHome())}\r\n    }\r\n}\r\n\r\n{_ Report powerplay and faction states only if it's been more than an hour (3600 seconds) since our last visit. _}\r\n{if SecondsSince(reportsystem.lastVisitSeconds) > 3600:\r\n    {set powerplay_report to InvokeScript(\"Powerplay report\")}\r\n    {set state_report to InvokeScript(\"System state report\")}\r\n}\r\n\r\n{set system_engineer to InvokeScript(\"Engineer report\")}\r\n{set system_missions to InvokeScript(\"Mission check system\")}\r\n{set system_crimes to InvokeScript(\"Crime check system\")}\r\n\r\n{if powerplay_report || state_report || system_engineer || system_missions || (system_crimes && find(system_crimes, \"Warning\") < 0):\r\n    {Pause(500)}\r\n    Information:\r\n}\r\n{if powerplay_report:\r\n    {Pause(500)}\r\n    {powerplay_report}\r\n}\r\n{if state_report:\r\n    {Pause(500)}\r\n    {state_report}\r\n}\r\n{if system_engineer:\r\n    {Pause(500)}\r\n    {system_engineer}\r\n}\r\n{if system_missions:\r\n    {Pause(500)}\r\n    {system_missions}\r\n}\r\n{if system_crimes:\r\n    {Pause(500)}\r\n    {system_crimes}\r\n}\r\n\r\n{_ Update if we have arrived at our route plotter's next destination. _}\r\n{if searchsystem && searchsystem.name != \"\":\r\n    {set route to RouteDetails(\"update\")}\r\n}",
       "default": true,
@@ -1331,7 +1331,7 @@
     },
     "Killed": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -1340,7 +1340,7 @@
     },
     "Landing gear": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -1367,7 +1367,7 @@
     },
     "Liftoff": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{if event.playercontrolled = true:\r\n  Lift off.\r\n|else:\r\n  {ShipName()} has lifted off.\r\n}",
       "default": true,
@@ -1376,7 +1376,7 @@
     },
     "Lights": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -1430,7 +1430,7 @@
     },
     "Low fuel": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -1853,7 +1853,7 @@
     },
     "Near bookmark": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{if event.near:\r\n    Arrived at \r\n|else:\r\n    Left\r\n}\r\n{if event.poi:\r\n    {PronounceForContext(event.poi, 'station')}.\r\n|else:\r\n    bookmark.\r\n}",
       "default": true,
@@ -1862,7 +1862,7 @@
     },
     "Near surface": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -1871,7 +1871,7 @@
     },
     "Next destination": {
       "enabled": false,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{OneOf(\"Current destination is\", \"En route to\")}\r\n{if event.isBody:\r\n\t{set reportBody to BodyDetails(event.name)}\r\n    {reportBody.bodytype} {PronounceForContext(reportBody.shortname, 'body')}\r\n|elif event.isStation:\r\n    {if event.localizedName: \r\n        {event.localizedName} \r\n    |else: \r\n        {PronounceForContext(event.name, 'station')}\r\n    }\r\n|else:\r\n    {if event.localizedName: \r\n        the {event.localizedName} \r\n    |else: \r\n        a {event.name}\r\n    }\r\n}.",
       "default": true,
@@ -2159,7 +2159,7 @@
     },
     "Self destruct": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "Self-destruct sequence initiated.  Closing heat vents.",
       "default": true,
@@ -2168,7 +2168,7 @@
     },
     "Settlement approached": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{_ Settlement approached }\r\n{_ Triggered when you approach a settlement }\r\n\r\n\r\n{_ Context }\r\n{SetState('eddi_context_last_subject', 'settlement')}\r\n{SetState('eddi_context_last_action', 'approach')}\r\n{SetState('eddi_context_last_settlement', event.name)}\r\n{SetState('eddi_context_approach_time', SecondsSince(0))}\r\n",
       "default": true,
@@ -2177,7 +2177,7 @@
     },
     "Shields down": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -2186,7 +2186,7 @@
     },
     "Shields up": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -2213,7 +2213,7 @@
     },
     "Ship fsd": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{set hazardDistance to 100} {_ Warn me when hazardous stars are within this distance (in ls) from the main star }\r\n\r\n{_ Fetch from context _}\r\n{if state.eddi_context_next_system_name:\r\n    {set reportSystem to SystemDetails(state.eddi_context_selected_system_name)}\r\n|else:\r\n    {set reportSystem to nextsystem}\r\n}\r\n\r\n{if event.is_hyperdrive_charging: \r\n    {if len(reportSystem.systemname) > 0:\r\n    \r\n        {Pause(2000)}\r\n    \r\n        {if reportSystem.systemname != homesystem.systemname:\r\n            {for compartment in ship.compartments:\r\n                {if compartment.module.invariantName = 'Fuel Scoop':\r\n                    {set scoop_present to true}\r\n                }\r\n            } \r\n            \r\n            {set nearbyWhiteDwarfStars to []}\r\n            {set nearbyNeutronStars to []}\r\n            {set nearbyBlackHolesStars to []}\r\n            {for aBody in reportSystem.bodies:\r\n                {if aBody.bodyType.invariantName = 'Star':\r\n                    {if aBody.mainstar:\r\n                        {set mainstar to aBody}\r\n                    |elif scoop_present && aBody.scoopable && aBody.distance < secondaryScoopStar.distance:\r\n                        {set secondaryScoopStar to aBody)}\r\n                    }\r\n                    {if slice(aBody.stellarclass, 0, 1) = \"D\" && aBody.distance < hazardDistance:\r\n                        {set nearbyWhiteDwarfStars to cat(nearbyWhiteDwarfStars, [aBody])} \r\n                    |elif aBody.stellarclass = 'N' && aBody.distance < hazardDistance:\r\n                        {set nearbyNeutronStars to cat(nearbyNeutronStars, [aBody])}\r\n                    |elif aBody.stellarclass = 'H' && aBody.distance < hazardDistance:                    \r\n                        {set nearbyBlackHolesStars to cat(nearbyBlackHolesStars, [aBody])}\r\n                    }\r\n                }\r\n            }\r\n            \r\n            {set nearbyHazards to []}            \r\n            {if len(nearbyWhiteDwarfStars) > 0:\r\n                {set hazard to: White Dwarf{if len(nearbyWhiteDwarfStars) > 1:s}}\r\n                {set nearbyHazards to cat(nearbyHazards, [hazard])}\r\n            }\r\n            {if len(nearbyNeutronStars) > 0:\r\n                {set hazard to: Neutron Star{if len(nearbyNeutronStars) > 1:s}}\r\n                {set nearbyHazards to cat(nearbyHazards, [hazard])}\r\n            }\r\n            {if len(nearbyBlackHolesStars) > 0:\r\n                {set hazard to: Black Hole{if len(nearbyBlackHolesStars) > 1:s}}\r\n                {set nearbyHazards to cat(nearbyHazards, [hazard])}\r\n            }\r\n            \r\n            {if len(nearbyHazards) > 0:\r\n                Caution: {List(nearbyHazards)} detected. \r\n            }\r\n\r\n            {if scoop_present && mainstar && !mainstar.scoopable && !secondaryScoopStar:\r\n                {if len(nearbyHazards) = 0: {Occasionally(2, \"Alert: \")}}\r\n                No scoopable stars charted in arrival system.\r\n            }\r\n        }\r\n    }\r\n}",
       "default": true,
@@ -2222,7 +2222,7 @@
     },
     "Ship interdicted": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{if event.succeeded:\r\n    Alert! Interdiction by\r\n    {if event.rating:\r\n        {event.rating} ranked\r\n    }\r\n    {if event.iscommander:\r\n        commander {event.interdictor}. \r\n    |elif event.isthargoid:\r\n        Thargoid interceptor.\r\n    |else:\r\n        {event.interdictor}.        \r\n    }\r\n|else:\r\n    Interdiction evaded.\r\n}",
       "default": true,
@@ -2231,7 +2231,7 @@
     },
     "Ship interdiction": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -2357,7 +2357,7 @@
     },
     "Ship targeted": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{_ Ship targeted }\r\n{_ Triggered when the player selects a non-Thargoid target }\r\n\r\n{_ event Parameters:   targetlocked - bool (ie false when losing target) _}\r\n{_ If target locked:   name (of ship), scanstage (ie 0, 1, 2, 3) _}\r\n{_ If Scan stage >= 1: name (of pilot), rank (of pilot) _}\r\n{_ If scan stage >= 2: shieldhealth, hullhealth (both 0-100) _}\r\n{_ If scan stage >= 3: faction, power (if player is pledged to a power), _}\r\n{_                     legalstatus (ie clean, wanted, etc), bounty (if applicable), _}\r\n{_                     subsystem (ie FSD, power plant, etc), subsystemhealth (0-100) _}\r\n\r\n\r\n{_ Context }\r\n{SetState('eddi_context_last_subject', 'ship')}\r\n{SetState('eddi_context_last_action', 'targeted')}\r\n\r\n{if environment = \"Supercruise\":\r\n    {_ If we're in supercruise, check whether we are carrying a Frame Shift Drive Interdictor}\r\n    {for compartment in ship.compartments:\r\n        {if compartment.module.invariantName = \"Frame Shift Drive Interdictor\":\r\n            {set hasInterdictor to true}\r\n        }\r\n    }\r\n}\r\n\r\n{if environment = \"Normal Space\" || hasInterdictor:\r\n    {if find(event.name, cat(\"unmanned CMDR \", cmdr.name)) > 0:\r\n        {_ This is your own ship }\r\n    |elif event.targetlocked && event.scanstage > 2 && !event.subsystem:\r\n        {set legalstatus to event.legalstatus}\r\n        {if legalstatus = \"Wanted\" || legalstatus = \"Wanted Enemy\" || legalstatus = \"Warrant\":\r\n            {set wanted_list to split(state.eddi_context_wanted_list, \"+=\")}\r\n            {if find(wanted_list, event.name) < 0:\r\n                {event.name} {OneOf(\"has a bounty\", \"is fair game\", \"is a legitimate target\")}.\r\n                {if len(wanted_list) = 0: {set sep to \"\"} |else: {set sep to \"+=\"}}\r\n                {set wanted_list to cat(wanted_list, [event.name])}\r\n                {SetState('eddi_context_wanted_list', join(wanted_list, sep))}\r\n            }    \r\n        }\r\n    }\r\n}\r\n",
       "default": true,
@@ -2393,7 +2393,7 @@
     },
     "Silent running": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -2474,7 +2474,7 @@
     },
     "Station no fire zone entered": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -2483,7 +2483,7 @@
     },
     "Station no fire zone exited": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -2663,7 +2663,7 @@
     },
     "Under attack": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
@@ -2690,7 +2690,7 @@
     },
     "Vessel destroyed": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{Pause(2000)}\r\n{if event.vesselDescriptionInvariant:\r\n    {event.vesselDescription}\r\n|else:\r\n    Fighter\r\n}\r\ndestroyed.\r\n\r\n{if event.isTelepresence:\r\n    {OneOf(\"Neural link\", \"Link\", \"Uplink\")} {OneOf(\"terminated\", \"disengaged\")}.\r\n}",
       "default": true,
