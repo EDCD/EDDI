@@ -1755,7 +1755,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": "{set GetMountName(m) to:\r\n    {if m:\r\n        {if m.invariantName = \"Fixed\":\r\n            {return \"fixed\"}\r\n        |elif m.invariantName = \"Gimballed\":\r\n            {return \"giimballed\"}\r\n        |elif m.invariantName = \"Turreted\":\r\n            {return \"turreted\"}\r\n        }\r\n    }\r\n}\r\n\r\nYou have purchased a\r\n{if icao_active:\r\n    {event.buymodule.class} {ICAO(event.buymodule.grade)}\r\n|else:\r\n    {SpellOut(cat(event.buymodule.class, event.buymodule.grade))}\r\n}\r\n{GetMountName(event.buymodule.Mount)}\r\n{event.buymodule.name} \r\n{if slice(event.buymodule.name, len(event.buymodule.name)-1) = \"s\": package}\r\nfor {Approximate(event.buyprice)} credits.\r\n\r\n",
+      "script": "{set GetMountName(m) to:\r\n    {if m:\r\n        {if m.invariantName = \"Fixed\":\r\n            {return \"fixed\"}\r\n        |elif m.invariantName = \"Gimballed\":\r\n            {return \"giimballed\"}\r\n        |elif m.invariantName = \"Turreted\":\r\n            {return \"turreted\"}\r\n        }\r\n    }\r\n}\r\n\r\nYou have purchased a\r\n{if icao_active:\r\n    {event.buymodule.class} {ICAO(event.buymodule.grade)}\r\n|else:\r\n    {SpellOut(cat(event.buymodule.class, event.buymodule.grade))}\r\n}\r\n{GetMountName(event.buymodule.Mount)}\r\n{event.buymodule.name} \r\n{if slice(event.buymodule.name, len(event.buymodule.name)-1) = \"s\": package}\r\nfor \r\n{if event.buymercprice:\r\n    {Approximate(event.buymercprice)} merc coins.\r\n|else:\r\n    {Approximate(event.buyprice)} credits.\r\n}\r\n\r\n",
       "default": true,
       "name": "Module purchased to storage",
       "description": "Triggered when you purchase and store a module without installing it on your ship"
@@ -2167,7 +2167,7 @@
     },
     "Settlement approached": {
       "enabled": true,
-      "priority": 3,
+      "priority": 2,
       "responder": true,
       "script": "{_ Settlement approached }\r\n{_ Triggered when you approach a settlement }\r\n\r\n\r\n{_ Context }\r\n{SetState('eddi_context_last_subject', 'settlement')}\r\n{SetState('eddi_context_last_action', 'approach')}\r\n{SetState('eddi_context_last_settlement', event.name)}\r\n{SetState('eddi_context_approach_time', SecondsSince(0))}\r\n",
       "default": true,
