@@ -45,7 +45,7 @@ namespace EddiEvents
         public ulong originSystemAddress { get; private set; } = originSystemAddress;
 
         [PublicAPI( "Metadata encoded into the unique 64 bit ID for the origin star system." )]
-        public StarSystemId64 originId64 => new( systemAddress );
+        public StarSystemId64 originId64 => new( originSystemAddress );
 
         // Body variables
 
