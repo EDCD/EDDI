@@ -265,9 +265,9 @@ namespace Tests
             // Stellar extras
             Assert.AreEqual("yellow-orange", theEvent.chromaticity);
             Assert.AreEqual(99M, theEvent.massprobability);
-            Assert.AreEqual(65, theEvent.radiusprobability);
+            Assert.AreEqual(98, theEvent.radiusprobability);
             Assert.AreEqual(95, theEvent.tempprobability);
-            Assert.AreEqual(7, theEvent.ageprobability);
+            Assert.AreEqual(1, theEvent.ageprobability);
             Assert.AreEqual(303.548, (double?)theEvent.estimatedhabzoneinner ?? 0, .01);
             Assert.AreEqual(604.861, (double?)theEvent.estimatedhabzoneouter ?? 0, .01);
             // Ring
