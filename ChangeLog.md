@@ -47,6 +47,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Mission completed` updated for grammar.
       * `Mission redirected` updated to use the new `claimable` mission property. 
       * `Mission expired` updated to provide slightly more detailed information about the mission and its expiration.
+      * `Next destination` updated to support multiple planetary vehicle hangar types and optionally report body materials data.  
       * `Ship fsd` updated to correct occasional false "no scooopable stars" warnings. 
       * `Star report` updated to fix a syntax error dealing with ring descriptions (#2863) (Thanks to @philippe015), update handling of rotational and orbital periods, and add a special comment for scanning Sagittarius A*. 
       * `Surface signals detected` updated to incorporate planetary mining locations and the Rhino SRV.
