@@ -27,6 +27,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * Custom Functions
       * `SpeakAfter(triggerScript, timeoutMs, scriptIfTriggered, scriptIfTimedOut?, args?)` schedules a deferred script on completion or timeout (#2858). Calls using the previous argument order must be updated. (Thanks to @Cmdr Evolution)
     * Scripts
+      * `Body atmosphere report` updated to provider better reporting of atmosphere composition percentages.
       * `Body report` updated to fix a syntax error dealing with a body's rotation period. (#2863) (Thanks to @philippe015)
       * `Body report summary` updated to fix a syntax error dealing with a body's rotation period and with ring descriptions. (#2863) (Thanks to @philippe015)
       * `Book transport` default script added.
