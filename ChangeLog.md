@@ -32,7 +32,8 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Book transport` default script added.
       * `Cancel transport` default script added.
       * `Carrier jump engaged` updated to use the event variables `event.originId64` and `event.id64` for describing changes to the galactic region.
-      * `Cockpit breached` updated to align tone with the rest of the default personality. 
+      * `Cockpit breached` updated to align tone with the rest of the default personality.
+      * `Discovery scan` updated to support multiple planetary vehicle hangar types. 
       * `FSD engaged` updated to use explicit `departuresystem` and `arrivalsystem` variables for clearer jump context and to pass an explicit `arrivalsystem` allegiance into the `Honorific` script invocation (#2854).
       * `Honorific` updated to allow an `allegiance` optional argument to be passed during invocation (#2854).
       * `Mission check galaxy` updated to use the new `claimable` mission property. 
