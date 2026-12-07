@@ -34,6 +34,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Carrier jump engaged` updated to use the event variables `event.originId64` and `event.id64` for describing changes to the galactic region.
       * `Cockpit breached` updated to align tone with the rest of the default personality.
       * `Discovery scan` updated to support multiple planetary vehicle hangar types. 
+      * `Disembark` updated to optionally provide a short briefing when disembarking to the surface of a planetary body. 
       * `Dropship deployment` default script added.
       * `FSD engaged` updated to use explicit `departuresystem` and `arrivalsystem` variables for clearer jump context and to pass an explicit `arrivalsystem` allegiance into the `Honorific` script invocation (#2854).
       * `Honorific` updated to allow an `allegiance` optional argument to be passed during invocation (#2854).
