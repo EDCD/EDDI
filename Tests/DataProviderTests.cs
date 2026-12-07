@@ -5,6 +5,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Data.SQLite;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,15 +26,49 @@ namespace Tests
             MakeSafe();
         }
         
-        [TestMethod, DoNotParallelize]
+        [TestMethod]
         public async Task TestSqlRepositoryPresent()
         {
-            EDDI.Instance.DataProvider = CreateTestDataProvider();
-            var starSystemRepository = EDDI.Instance.DataProvider.starSystemRepository;
-            await starSystemRepository.SaveStarSystemAsync( DeserializeJsonResource<StarSystem>( Resources.sqlStarSystem6 ), CancellationToken.None ).ConfigureAwait(false);
-            var dbData = await starSystemRepository.GetSqlStarSystemAsync( 10477373803U, CancellationToken.None ).ConfigureAwait(false);
-            Assert.IsNotNull(dbData);
-            Assert.AreEqual("Sol", dbData.systemName);
+            var starSystemRepository = CreateIsolatedTestDataProvider( out _, out _ ).starSystemRepository;
+            using ( var connection = starSystemRepository.SimpleDbConnection() )
+            {
+                var databasePath = new SQLiteConnectionStringBuilder( connection.ConnectionString ).DataSource;
+                Assert.IsTrue( StringComparer.OrdinalIgnoreCase.Equals(
+                    Path.TrimEndingDirectorySeparator( Path.GetFullPath( Path.GetTempPath() ) ),
+                    Path.GetDirectoryName( Path.GetFullPath( databasePath ) ) ) );
+                Assert.StartsWith( "EDDI_TEST_" , Path.GetFileName( databasePath ));
+            }
+
+            var system = new StarSystem
+            {
+                systemname = $"SQL persistence test {Guid.NewGuid():N}",
+                systemAddress = BitConverter.ToUInt64( Guid.NewGuid().ToByteArray(), 0 ),
+                lastupdated = DateTime.UtcNow
+            };
+            system.AddOrUpdateBody( new Body
+            {
+                bodyId = 1,
+                bodyType = BodyType.Planet,
+                bodyname = $"{system.systemname} 1",
+                systemname = system.systemname,
+                systemAddress = system.systemAddress,
+                atmospherecompositions = [ new AtmosphereComposition( "oxygen", 96.5m ) ],
+                solidcompositions = [ new SolidComposition( "rock", 70m ) ]
+            } );
+
+            await starSystemRepository.SaveStarSystemAsync( system, CancellationToken.None ).ConfigureAwait( false );
+            var dbData = await starSystemRepository.GetSqlStarSystemAsync( system.systemAddress, CancellationToken.None ).ConfigureAwait( false );
+            Assert.IsNotNull( dbData );
+            Assert.AreEqual( system.systemname, dbData.systemName );
+
+            var reloaded = JsonConvert.DeserializeObject<StarSystem>( dbData.systemJson );
+            Assert.IsNotNull( reloaded );
+            Assert.AreEqual( system.systemAddress, reloaded.systemAddress );
+            var body = reloaded.bodies.Single();
+            Assert.AreEqual( "oxygen", body.atmospherecompositions.Single().edname );
+            Assert.AreEqual( 96.5m, body.atmospherecompositions.Single().percent );
+            Assert.AreEqual( "rock", body.solidcompositions.Single().edname );
+            Assert.AreEqual( 70m, body.solidcompositions.Single().percent );
         }
 
         [TestMethod]
