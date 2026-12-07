@@ -447,7 +447,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'cockpit')}\r\n{SetState('eddi_context_last_action', 'breach')}\r\n\r\nIs it me, or is it cold in here?",
+      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'cockpit')}\r\n{SetState('eddi_context_last_action', 'breach')}\r\n\r\nWarning: cockpit breached. Emergency oxygen supply in use. Seek repairs immediately.",
       "default": true,
       "name": "Cockpit breached",
       "description": "Triggered when your ship's cockpit is broken"
