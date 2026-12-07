@@ -42,6 +42,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Mission check galaxy` updated to use the new `claimable` mission property. 
       * `Mission check station` updated to use the new `claimable` mission property. 
       * `Mission check system` updated to use the new `claimable` mission property. 
+      * `Mission completed` updated for grammar.
       * `Mission redirected` updated to use the new `claimable` mission property. 
       * `Mission expired` updated to provide slightly more detailed information about the mission and its expiration.
       * `Star report` updated to fix a syntax error dealing with ring descriptions. (#2863) (Thanks to @philippe015) 
