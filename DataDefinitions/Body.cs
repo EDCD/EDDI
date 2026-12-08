@@ -225,7 +225,7 @@ namespace EddiDataDefinitions
 
         // Star-specific items
 
-        [PublicAPI( "The age of the star, in millions of years" )]
+        [PublicAPI( "The recorded age of the star, in millions of years. Zero means less than one million years old." )]
         public long? age { get; set; }
 
         [PublicAPI( "True if this star is the primary star for the star system" ), JsonIgnore]
@@ -381,7 +381,7 @@ namespace EddiDataDefinitions
         [PublicAPI( "The gravity of the planet or moon, in G's" )]
         public decimal? gravity { get; set; }
 
-        [PublicAPI( "The pressure at the surface of the planet or moon, in Earth atmospheres" )]
+        [PublicAPI( "The pressure at the surface of the planet or moon, in standard atmospheres (atm)" )]
         public decimal? pressure { get; set; }
 
         [PublicAPI("The localized terraform state of the planet or moon"), JsonIgnore, Obsolete("Please use TerraformState instead")]
@@ -394,6 +394,7 @@ namespace EddiDataDefinitions
         public string planettype => (planetClass ?? PlanetClass.None).localizedName;
 
         /// <summary>The planet type</summary>
+        [PublicAPI("The planet type definition.")]
         public PlanetClass planetClass { get; set; } = PlanetClass.None;
 
         [PublicAPI("The volcanism of the planet or moon, as an object"), JsonConverter(typeof(VolcanismConverter))]

@@ -56,7 +56,7 @@ namespace Tests
             Assert.AreEqual((double)7622.170500000M, (double?)ev.radius ?? 0, 0.01);
             Assert.AreEqual(ConstantConverters.ms2g(14.899396M), ev.gravity);
             Assert.AreEqual(836.165466M, ev.temperature);
-            Assert.AreEqual(325.986, (double?)ev.pressure ?? 0, 0.01);
+            Assert.AreEqual(33000114M / 101325M, ev.pressure);
             Assert.IsNotNull(ev.landable);
             Assert.IsFalse(ev.landable);
             Assert.AreEqual(703.679898444943, (double?)ev.semimajoraxis ?? 0, 0.01);
@@ -130,6 +130,7 @@ namespace Tests
             Assert.AreEqual(96.5M, ev.atmospherecompositions[0].percent);
             Assert.AreEqual("Rock", ev.solidcompositions[0].invariantName);
             Assert.AreEqual(70M, ev.solidcompositions[0].percent);
+            Assert.AreEqual(177.3, (double)ev.tilt.Value, .001);
         }
 
         [TestMethod]

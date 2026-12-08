@@ -360,7 +360,7 @@ namespace EddiJournalMonitor
                                     var eccentricity = JsonParsing.getOptionalDecimal(data, "Eccentricity");
                                     var orbitalinclinationDegrees = JsonParsing.getOptionalDecimal(data, "OrbitalInclination");
                                     var periapsisDegrees = JsonParsing.getOptionalDecimal(data, "Periapsis");
-                                    var axialTiltDegrees = JsonParsing.getOptionalDecimal(data, "AxialTilt");
+                                    var axialTiltDegrees = ConstantConverters.RadiansToDegrees( JsonParsing.getOptionalDecimal(data, "AxialTilt") );
                                     var bodyId = JsonParsing.getOptionalLong(data, "BodyID");
                                     var temperatureKelvin = JsonParsing.getOptionalDecimal(data, "SurfaceTemperature");
 
@@ -427,7 +427,8 @@ namespace EddiJournalMonitor
                                     else if (data.ContainsKey("PlanetClass"))
                                     {
                                         // Body
-                                       var tidallyLocked = JsonParsing.getOptionalBool(data, "TidalLock") ?? false;
+                                        orbitalinclinationDegrees = ConstantConverters.NormalizePlanetInclination( orbitalinclinationDegrees );
+                                        var tidallyLocked = JsonParsing.getOptionalBool(data, "TidalLock") ?? false;
 
                                         var planetClass = PlanetClass.FromEDName(JsonParsing.getString(data, "PlanetClass")) ?? PlanetClass.None;
                                         var earthMass = JsonParsing.getOptionalDecimal(data, "MassEM");

@@ -181,7 +181,7 @@ namespace EddiSpanshService
                 var type =  bodyData[ "type" ]?.ToString();
 
                 var ascendingNode = bodyData[ "ascendingNode" ]?.Value<decimal?>();
-                var axialTiltDegrees = bodyData[ "axialTilt" ]?.Value<decimal?>();
+                var axialTiltDegrees = ConstantConverters.RadiansToDegrees( bodyData[ "axialTilt" ]?.Value<decimal?>() );
                 var distanceLs = bodyData[ "distanceToArrival" ]?.Value<decimal?>();
                 var eccentricity = bodyData["orbitalEccentricity"]?.Value<decimal?>();
                 var meanAnomaly = bodyData[ "meanAnomaly" ]?.Value<decimal?>();
@@ -272,6 +272,7 @@ namespace EddiSpanshService
         {
             try
             {
+                orbitalInclinationDegrees = ConstantConverters.NormalizePlanetInclination( orbitalInclinationDegrees );
                 // Gas giants receive an empty string. Fix it, since gas giants have atmospheres. 
                 var atmosphereClass = ( planetData[ "subType" ]?.ToString().Contains( "gas giant" ) ?? false ) &&
                                   ( string.IsNullOrEmpty( planetData[ "atmosphereType" ]?.ToString() ) ||

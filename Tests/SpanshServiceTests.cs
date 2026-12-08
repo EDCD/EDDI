@@ -1,7 +1,11 @@
 ﻿using EddiCore;
 using EddiDataDefinitions;
+using EddiEvents;
+using EddiJournalMonitor;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Newtonsoft.Json.Linq;
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -194,6 +198,81 @@ namespace Tests
             Assert.AreEqual(-5513.09375M, result.Waypoints[258].z);
         }
 
+        [TestMethod, DoNotParallelize]
+        [DataRow("101325", "1")]
+        [DataRow("101231.65625", "0.999078768813225")]
+        [DataRow("0", "0")]
+        [DataRow(null, null)]
+        public async Task PressureUsesStandardAtmospheresAcrossSourcesAsync(string pascals, string atmospheres)
+        {
+            EDDI.Instance.DataProvider = CreateTestDataProvider();
+            var response = JObject.Parse(DeserializeJsonResource<string>(Resources.SpanshStarSystemDumpSol));
+            var earth = response["system"]["bodies"].Children<JObject>().Single(b => b["name"]?.Value<string>() == "Earth");
+            var journal = JObject.Parse(BodyScannedEvent.SAMPLES[0]);
+            journal["PlanetClass"] = "Earthlike body";
+            if (pascals == null)
+            {
+                journal.Remove("SurfacePressure");
+                earth.Remove("surfacePressure");
+            }
+            else
+            {
+                journal["SurfacePressure"] = decimal.Parse(pascals, CultureInfo.InvariantCulture);
+                earth["surfacePressure"] = decimal.Parse(atmospheres, CultureInfo.InvariantCulture);
+            }
+            FakeSpanshHttpClient.Expect("dump/10477373803", response.ToString());
+            var system = await fakeSpanshService.GetStarSystemAsync(10477373803U, false, CancellationToken.None).ConfigureAwait(false);
+            Assert.IsNotNull(system);
+            var fromSpansh = system.bodies.Single(b => b.bodyname == "Earth");
+            var parsed = JournalMonitor.ParseJournalEntry(journal.ToString());
+            Assert.HasCount(1, parsed);
+            var fromJournal = (BodyScannedEvent)parsed[0];
+            Assert.AreSame(PlanetClass.EarthLikeBody, fromSpansh.planetClass);
+            Assert.AreSame(PlanetClass.EarthLikeBody, fromJournal.planetClass);
+            if (pascals == null)
+            {
+                Assert.IsNull(fromSpansh.pressure);
+                Assert.IsNull(fromJournal.pressure);
+            }
+            else
+            {
+                var expected = double.Parse(atmospheres, CultureInfo.InvariantCulture);
+                Assert.AreEqual(expected, (double)fromSpansh.pressure.Value, 1e-14);
+                Assert.AreEqual(expected, (double)fromJournal.pressure.Value, 1e-14);
+            }
+            Assert.AreEqual(fromSpansh.pressureprobability, fromJournal.pressureprobability);
+        }
+
+        [TestMethod, DoNotParallelize]
+        [DataRow("359.600003", "-0.399997")]
+        [DataRow("535.499996", "175.499996")]
+        [DataRow("-181", "179")]
+        [DataRow("180", "180")]
+        [DataRow("-180", "-180")]
+        [DataRow("720", "0")]
+        [DataRow(null, null)]
+        public async Task PlanetInclinationUsesSignedDegreesAsync(string source, string expected)
+        {
+            EDDI.Instance.DataProvider = CreateTestDataProvider();
+            var response = JObject.Parse(DeserializeJsonResource<string>(Resources.SpanshStarSystemDumpSol));
+            var bodies = response["system"]["bodies"].Children<JObject>().ToList();
+            var planet = bodies.First(b => b["type"]?.Value<string>() == "Planet");
+            var star = bodies.First(b => b["type"]?.Value<string>() == "Star");
+            if (source == null) { planet.Remove("orbitalInclination"); }
+            else { planet["orbitalInclination"] = decimal.Parse(source, CultureInfo.InvariantCulture); }
+            planet["argOfPeriapsis"] = 359.6M;
+            star["orbitalInclination"] = 359.6M;
+            FakeSpanshHttpClient.Expect("dump/10477373803", response.ToString());
+            var result = await fakeSpanshService.GetStarSystemAsync(10477373803U, false, CancellationToken.None).ConfigureAwait(false);
+
+            Assert.IsNotNull(result);
+            var parsed = result.bodies.Single(b => b.bodyname == planet["name"].Value<string>());
+            if (expected == null) { Assert.IsNull(parsed.inclination); }
+            else { Assert.AreEqual(decimal.Parse(expected, CultureInfo.InvariantCulture), parsed.inclination); }
+            Assert.AreEqual(359.6M, parsed.periapsis);
+            Assert.AreEqual(359.6M, result.bodies.Single(b => b.bodyname == star["name"].Value<string>()).inclination);
+        }
+
         [ TestMethod, DoNotParallelize ]
         public async Task TestSpanshSystemDumpSolAsync ()
         {
@@ -243,7 +322,7 @@ namespace Tests
             Assert.IsNotNull( solStar );
             Assert.AreEqual( 4.829987M, solStar.absolutemagnitude );
             Assert.AreEqual( 4792, solStar.age );
-            Assert.AreEqual( -0.219615M, solStar.tilt );
+            Assert.AreEqual( -12.5830126178, (double)solStar.tilt.Value, 1e-8 );
             Assert.AreEqual( 0, solStar.bodyId );
             Assert.AreEqual( 0M, solStar.distance );
             Assert.AreEqual( 10477373803U, solStar.systemAddress );
@@ -265,7 +344,7 @@ namespace Tests
             //Assert.AreEqual( 48.331001M, mercuryBody.ascendingnode );
             Assert.HasCount( 0, mercuryBody.atmospherecompositions );
             Assert.AreEqual( AtmosphereClass.None, mercuryBody.atmosphereclass );
-            Assert.AreEqual( 0.036826M, mercuryBody.tilt );
+            Assert.AreEqual( 2.1099743763, (double)mercuryBody.tilt.Value, 1e-8 );
             Assert.AreEqual( 185.789189M, mercuryBody.distance );
             Assert.AreEqual( 0.055M, mercuryBody.earthmass );
             Assert.AreEqual( 0.375546038543897M, mercuryBody.gravity );
@@ -361,7 +440,7 @@ namespace Tests
             Assert.AreEqual( "Helium", saturnBody.atmospherecompositions[ 1 ].invariantComposition );
             Assert.AreEqual( 26.300531M, saturnBody.atmospherecompositions[ 1 ].percent );
             Assert.AreEqual( AtmosphereClass.GasGiant, saturnBody.atmosphereclass );
-            Assert.AreEqual( 0.466526M, saturnBody.tilt );
+            Assert.AreEqual( 26.7299708331, (double)saturnBody.tilt.Value, 1e-8 );
             Assert.AreEqual( 4805.597462M, saturnBody.distance );
             Assert.AreEqual( 95.159035M, saturnBody.earthmass );
             Assert.AreEqual( 1.11101315386969M, saturnBody.gravity );

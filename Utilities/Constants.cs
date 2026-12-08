@@ -36,7 +36,7 @@ namespace Utilities
         public const double stefanBoltzmann = 5.670367e-8;
         public const decimal earthGravityMetersPerSecondSquared = 9.80665M;
         public const long astronomicalUnitsMeters = 149597870700;
-        public const decimal earthPressurePascals = 101231.65625M;
+        public const decimal earthPressurePascals = 101325M; // One standard atmosphere (atm) in pascals.
         public const double earthMassKg = 5.9722e24;
         public const double solMassKg = 1.98847e30;
         public const double gravitationalConstant = 6.67430e-11; // cubic meters / (kilograms * seconds squared)
@@ -63,10 +63,22 @@ namespace Utilities
         /// <summary> Convert astronomical units (AU) to light seconds </summary>
         public static decimal? au2ls(decimal? au) => au * Constants.astronomicalUnitsMeters / Constants.lightSpeedMetersPerSecond;
 
-        /// <summary> Convert pressure in Pascals to Earth atmospheres (atm) </summary>
+        /// <summary> Convert pressure in pascals to standard atmospheres (atm) </summary>
         public static decimal? pascals2atm(decimal? pressure) => pressure / Constants.earthPressurePascals;
 
         /// <summary> Convert seconds to days -- WARNING do not use for calendar date/time calculations </summary>
         public static decimal? seconds2days(decimal? seconds) => seconds / 86400;
+
+        /// <summary> Convert radians to degrees. </summary>
+        public static decimal? RadiansToDegrees ( decimal? radians ) => radians * (decimal)( 180 / Math.PI );
+
+        /// <summary> Express a planet's orbital inclination in signed degrees within [-180, 180].
+        /// Whole turns are removed; existing signed endpoints and missing values are preserved.
+        /// </summary>
+        public static decimal? NormalizePlanetInclination ( decimal? degrees )
+        {
+            var result = degrees % 360;
+            return result > 180 ? result - 360 : result < -180 ? result + 360 : result;
+        }
     }
 }
