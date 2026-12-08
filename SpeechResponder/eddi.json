@@ -1185,13 +1185,13 @@
       "name": "Galnet unread report",
       "description": "Report on unread news"
     },
-    "Game mode change": {
+    "Game mode changed": {
       "enabled": true,
       "priority": 2,
       "responder": true,
       "script": null,
       "default": true,
-      "name": "Game mode change",
+      "name": "Game mode changed",
       "description": "Triggered when joining or leaving an Operation or CQC combat"
     },
     "Glide": {

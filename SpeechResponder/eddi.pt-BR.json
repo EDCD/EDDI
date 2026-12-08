@@ -1285,13 +1285,13 @@
 			"description": "Report on unread news",
 			"default": true
 		},
-		"Game mode change": {
+		"Game mode changed": {
 			"enabled": true,
 			"priority": 3,
 			"responder": false,
 			"script": null,
 			"default": true,
-			"name": "Game mode change",
+			"name": "Game mode changed",
 			"description": "Triggered when joining or leaving an Operation or CQC combat"
 		},
 		"GetDistance": {

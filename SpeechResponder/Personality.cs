@@ -102,6 +102,7 @@ namespace EddiSpeechResponder
             "Federation promotion", // Replaced by "Commander promotion" script
             "Fighter docked", // Replaced by "Vessel docked"
             "Fighter launched", // Replaced by "Vessel launched"
+            "Game mode change", // Replaced by "Game mode changed"
             "Jumping", // Replaced by "FSD engaged" script
             "List launchbays", // Replaced by "Launchbay report" script
             "Modification applied", // Event deprecated by FDev, no longer written. 
