@@ -62,8 +62,14 @@ namespace EddiDataDefinitions
                 // The cargo capacity is calculated using a shift operator (`<<`), equiv to 2^(@class), calculated as an integer.
                 var capacity = 1 << m.@class; // 2^(@class)
 
-                // Special "LargeCargoRack" modules (e.g. available for the Panther Clipper Mk. II) have a 50% bonus to their capacity.
-                capacity = m.edname.Contains( "LargeCargoRack", StringComparison.InvariantCultureIgnoreCase )
+                // 1E Corrosion Resistant Cargo Racks break from the rule with only one tonne of capacity, unlike 1F.
+                if ( m.edname.Contains( "CorrosionProof" ) && m.@class == 1 && m.grade == "E" )
+                {
+                    capacity = 1;
+                }
+
+                // Special "Large" modules (e.g. available for the Panther Clipper Mk. II) have a 50% bonus to their capacity.
+                capacity = m.edname.Contains( "Large", StringComparison.InvariantCultureIgnoreCase )
                     ? (int)Math.Round( capacity * 1.5 )
                     : capacity;
 
