@@ -56,7 +56,7 @@ namespace EddiEvents
         public string economy2 => (Economy2 ?? Economy.None).localizedName;
 
         [PublicAPI("The security of the system to which the commander has jumped")]
-        public string security => (securityLevel ?? SecurityLevel.None).localizedName;
+        public string security => (securityLevel ?? SecurityLevel.UnPoliced ).localizedName;
 
         [PublicAPI("The population of the system to which the commander has jumped")]
         public long? population { get; private set; }
@@ -173,7 +173,7 @@ namespace EddiEvents
             this.conflicts = conflicts;
             this.Economy = economy ?? Economy.None;
             this.Economy2 = economy2 ?? Economy.None;
-            this.securityLevel = security ?? SecurityLevel.None;
+            this.securityLevel = security ?? SecurityLevel.UnPoliced;
             this.population = population;
             this.taxi = taxi;
             this.multicrew = multicrew;
@@ -207,7 +207,7 @@ namespace EddiEvents
             var distance = JsonParsing.getDecimal(data, "JumpDist");
             var economy = Economy.FromEDName(JsonParsing.getString(data, "SystemEconomy")) ?? Economy.None;
             var economy2 = Economy.FromEDName(JsonParsing.getString(data, "SystemSecondEconomy")) ?? Economy.None;
-            var security = SecurityLevel.FromEDName(JsonParsing.getString(data, "SystemSecurity")) ?? SecurityLevel.None;
+            var security = SecurityLevel.FromEDName(JsonParsing.getString(data, "SystemSecurity")) ?? SecurityLevel.UnPoliced;
             var population = JsonParsing.getOptionalLong(data, "Population");
 
             // Parse factions array data

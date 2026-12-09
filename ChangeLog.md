@@ -7,6 +7,8 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * Add support for the Anaconda Mk. II.
     * Add support for the Copperhead. 
     * Add support for the Rhino mining SRV.
+    * `Criminal` government type added.
+    * `Low Criminal`, `Medium Criminal`, and `High Criminal` system security levels added.
     * Fixed EDDI failing to verbally announce new EDDI releases when EDDI starts up.
     * Fixed station services and landing pads lost after reloading saved data (#2860). (Thanks to @Cmdr Evolution)
     * `Mission` object definition revised.

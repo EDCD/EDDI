@@ -62,7 +62,7 @@ namespace EddiEvents
         public string economy2 => (Economy2 ?? Economy.None).localizedName;
 
         [PublicAPI("The security of the system in which the commander resides")]
-        public string security => (securityLevel ?? SecurityLevel.None).localizedName;
+        public string security => (securityLevel ?? SecurityLevel.UnPoliced ).localizedName;
 
         [PublicAPI("The population of the system to which the commander has jumped")]
         public long? population { get; private set; }
@@ -231,7 +231,7 @@ namespace EddiEvents
             this.stationEconomies = stationEconomies ?? [ ];
             this.Economy = economy ?? Economy.None;
             this.Economy2 = economy2 ?? Economy.None;
-            this.securityLevel = security ?? SecurityLevel.None;
+            this.securityLevel = security ?? SecurityLevel.UnPoliced;
             this.population = population;
             this.longitude = longitude;
             this.latitude = latitude;

@@ -292,7 +292,7 @@ namespace EddiEvents
             this.controllingsystemfaction = systemFaction;
             this.systemEconomy = ( systemEconomy ?? Economy.None );
             this.systemEconomy2 = ( systemEconomy2 ?? Economy.None );
-            this.securityLevel = systemSecurity ?? SecurityLevel.None;
+            this.securityLevel = systemSecurity ?? SecurityLevel.UnPoliced;
             this.population = systemPopulation;
             this.factions = factions ?? [ ];
             this.conflicts = conflicts ?? [ ];

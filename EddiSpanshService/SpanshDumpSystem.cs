@@ -101,7 +101,7 @@ namespace EddiSpanshService
                     }.Where( e => e != Economy.None ).ToList();
 
                     starSystem.securityLevel = SecurityLevel.FromName( (string)data[ "security" ] ) ??
-                                               SecurityLevel.None;
+                                               SecurityLevel.UnPoliced;
 
                     starSystem.AddOrUpdateStations( data[ "stations" ]?.AsParallel().Select( stationToken => ParseStation( starSystem, stationToken, null, showMarketDetails ) ).RemoveNulls().ToList() ??
                                                     [ ] );

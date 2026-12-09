@@ -129,10 +129,10 @@ namespace EddiDataDefinitions
         private List<Economy> _economies = [ ];
 
         [Utilities.PublicAPI( "The security level in the star system, as an object" )]
-        public SecurityLevel securityLevel { get; set; } = SecurityLevel.None;
+        public SecurityLevel securityLevel { get; set; } = SecurityLevel.UnPoliced;
 
         [Utilities.PublicAPI( "The localized security level in the star system (Low, Medium, High)" ), JsonIgnore]
-        public string security => ( securityLevel ?? SecurityLevel.None ).localizedName;
+        public string security => ( securityLevel ?? SecurityLevel.UnPoliced ).localizedName;
 
         [ Utilities.PublicAPI( "The powerplay power controlling the star system, if any, as an object." ), JsonIgnore, CanBeNull ]
         public Power Power { get; set; }
