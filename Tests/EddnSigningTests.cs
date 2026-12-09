@@ -22,6 +22,8 @@ namespace Tests
         [TestInitialize]
         public void Start () => MakeSafe();
 
+        public TestContext TestContext { get; set; }
+
         private static EDDNBody Body ( string name = "Étoile A" ) => new()
         {
             schemaRef = "https://eddn.edcd.io/schemas/journal/1/test",
@@ -269,18 +271,18 @@ namespace Tests
             var sending = new EDDNSender( client, Sign, Delay ).sendMessageAsync( Body() );
             try
             {
-                Assert.AreEqual( TimeSpan.FromSeconds( 60 ), await delayRequested.Task.WaitAsync( TimeSpan.FromSeconds( 10 ) ) );
+                Assert.AreEqual( TimeSpan.FromSeconds( 60 ), await delayRequested.Task.WaitAsync( TimeSpan.FromSeconds( 10 ), TestContext.CancellationToken ) );
                 Assert.HasCount( 1, handler.Requests );
                 Assert.IsFalse( sending.IsCompleted );
                 releaseDelay.SetResult();
-                await sending.WaitAsync( TimeSpan.FromSeconds( 10 ) );
+                await sending.WaitAsync( TimeSpan.FromSeconds( 10 ), TestContext.CancellationToken );
                 Assert.HasCount( 2, handler.Requests );
                 Assert.IsTrue( handler.Requests.Last().Compressed );
             }
             finally
             {
                 releaseDelay.TrySetResult();
-                await sending.WaitAsync( TimeSpan.FromSeconds( 10 ) );
+                await sending.WaitAsync( TimeSpan.FromSeconds( 10 ), TestContext.CancellationToken );
             }
         }
 

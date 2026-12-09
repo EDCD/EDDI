@@ -25,15 +25,15 @@ namespace Utilities
         {
             if (double.IsNegativeInfinity(x)) { return 0; }
             if (double.IsPositiveInfinity(x)) { return 1; }
-            return FirstWeight * ComponentCdf(First, x) + (1 - FirstWeight) * ComponentCdf(Second, x);
+            return (FirstWeight * ComponentCdf(First, x)) + ((1 - FirstWeight) * ComponentCdf(Second, x));
         }
 
         private static double ComponentCdf(IUnivariateDistribution distribution, double x) => Probability.CumulativeAt(distribution, x);
 
-        public double Mean => FirstWeight * First.Mean + (1 - FirstWeight) * Second.Mean;
+        public double Mean => (FirstWeight * First.Mean) + ((1 - FirstWeight) * Second.Mean);
 
-        public double Variance => FirstWeight * (First.Variance + Math.Pow(First.Mean - Mean, 2))
-                                  + (1 - FirstWeight) * (Second.Variance + Math.Pow(Second.Mean - Mean, 2));
+        public double Variance => (FirstWeight * (First.Variance + Math.Pow(First.Mean - Mean, 2)))
+                                  + ((1 - FirstWeight) * (Second.Variance + Math.Pow(Second.Mean - Mean, 2)));
 
         public double StdDev => Math.Sqrt(Variance);
 
@@ -43,10 +43,10 @@ namespace Utilities
             {
                 var firstDelta = First.Mean - Mean;
                 var secondDelta = Second.Mean - Mean;
-                var thirdMoment = FirstWeight * (First.Skewness * Math.Pow(First.StdDev, 3)
-                    + 3 * firstDelta * First.Variance + Math.Pow(firstDelta, 3))
-                    + (1 - FirstWeight) * (Second.Skewness * Math.Pow(Second.StdDev, 3)
-                    + 3 * secondDelta * Second.Variance + Math.Pow(secondDelta, 3));
+                var thirdMoment = (FirstWeight * ((First.Skewness * Math.Pow(First.StdDev, 3))
+                    + (3 * firstDelta * First.Variance) + Math.Pow(firstDelta, 3)))
+                    + ((1 - FirstWeight) * ((Second.Skewness * Math.Pow(Second.StdDev, 3))
+                    + (3 * secondDelta * Second.Variance) + Math.Pow(secondDelta, 3)));
                 return thirdMoment / Math.Pow(StdDev, 3);
             }
         }
@@ -61,12 +61,12 @@ namespace Utilities
                 // Cover the full finite double exponent range, including widely separated scales.
                 for (var i = 0; i < 4096; i++)
                 {
-                    var middle = lower / 2 + upper / 2;
+                    var middle = (lower / 2) + (upper / 2);
                     if (middle == lower || middle == upper) { break; }
                     if (CumulativeDistribution(middle) < 0.5) { lower = middle; }
                     else { upper = middle; }
                 }
-                return lower / 2 + upper / 2;
+                return (lower / 2) + (upper / 2);
             }
         }
 

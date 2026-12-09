@@ -9,7 +9,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
-namespace Tests
+namespace Tests.Probability
 {
     // These fixtures are the reviewable EDDI Dev scripts, not replacements for the shipped personality.
     [TestClass, TestCategory("UnitTests")]
@@ -42,6 +42,7 @@ namespace Tests
         private static string Render(string report, Value body, params string[] preferences)
             => RenderTemplate(Template(report), body, false, preferences);
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "SYSLIB1045:Convert to 'GeneratedRegexAttribute'.", Justification = "Tests" )]
         private static string RenderTemplate(string template, Value body, bool emitOccasionalText, params string[] preferences)
         {
             var enabled = preferences.ToHashSet();
@@ -63,7 +64,7 @@ namespace Tests
                 ["Round"] = Value.FromFunction(Function.CreateNative2((runtime, arg, digits, writer) => arg))
             };
             var document = Document.CreateDefault(template, ScriptResolver.documentConfiguration).DocumentOrThrow;
-            return Regex.Replace(document.Render(Context.CreateBuiltin(vars)), @"\s+", " ").Trim();
+            return Utilities.GeneratedRegex.WhiteSpaceRegex().Replace(document.Render(Context.CreateBuiltin(vars)), " ").Trim();
         }
 
         [TestMethod]
@@ -103,7 +104,7 @@ namespace Tests
             {
                 var output = RenderTemplate(template, Value.FromDictionary(body), emit, "reportMass");
                 var endOfOpening = output.IndexOf(" is ", StringComparison.Ordinal);
-                Assert.IsTrue(endOfOpening >= 0, stellarClass + ": " + output);
+                Assert.IsGreaterThanOrEqualTo( 0, endOfOpening, stellarClass + ": " + output);
                 var opening = output[..endOfOpening];
                 Assert.AreEqual(mainSequence && emit, opening.Contains("main sequence"), stellarClass);
                 Assert.AreEqual(fastBurning && emit, opening.Contains("fast burning"), stellarClass);
@@ -133,8 +134,8 @@ namespace Tests
         {
             var body = new Body { bodyname = "Test", systemname = "Test", stellarclass = stellarClass, age = 2 };
             var output = Render("StarReport", Value.FromReflection(body, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic), "reportAge");
-            StringAssert.Contains(output, "an unusually old age for its stellar class, at 2000000 years");
-            Assert.IsFalse(output.Contains("incredibly old"));
+            Assert.Contains( "an unusually old age for its stellar class, at 2000000 years", output);
+            Assert.DoesNotContain( "incredibly old", output );
         }
 
         [TestMethod]
@@ -145,9 +146,9 @@ namespace Tests
         {
             var body = new Body { bodyname = "Test", systemname = "Test", stellarclass = stellarClass, age = 0 };
             var output = Render("StarReport", Value.FromReflection(body, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic), "reportAge");
-            StringAssert.Contains(output, "young age for its stellar class, at less than one million years");
-            Assert.IsFalse(output.Contains("0 years"));
-            Assert.IsFalse(output.Contains("old age"));
+            Assert.Contains( "young age for its stellar class, at less than one million years", output);
+            Assert.DoesNotContain( "0 years", output );
+            Assert.DoesNotContain( "old age", output );
         }
 
         [TestMethod]
@@ -166,14 +167,14 @@ namespace Tests
             var body = BodyValues();
             body["age"] = 0;
             body["ageprobability"] = 0;
-            StringAssert.Contains(Render("StarReport", Value.FromDictionary(body), "reportAge"),
-                "an incredibly young age for its stellar class, at less than one million years");
+            Assert.Contains( "an incredibly young age for its stellar class, at less than one million years",
+Render("StarReport", Value.FromDictionary(body), "reportAge"));
             body["age"] = 2;
             body["ageprobability"] = 100;
             Assert.AreEqual("", Render("StarReport", Value.FromDictionary(body), "reportAge"));
             body["ageupperprobability"] = 0;
-            StringAssert.Contains(Render("StarReport", Value.FromDictionary(body), "reportAge"),
-                "an incredibly old age for its stellar class, at 2000000 years");
+            Assert.Contains( "an incredibly old age for its stellar class, at 2000000 years",
+Render("StarReport", Value.FromDictionary(body), "reportAge"));
         }
 
         [TestMethod]
@@ -182,12 +183,12 @@ namespace Tests
             var body = BodyValues();
             body["age"] = 100;
             body["ageprobability"] = Value.FromNumber(.05);
-            StringAssert.Contains(Render("StarReport", Value.FromDictionary(body), "reportAge"),
-                "an extremely young age for its stellar class, at 100000000 years");
+            Assert.Contains( "an extremely young age for its stellar class, at 100000000 years",
+Render("StarReport", Value.FromDictionary(body), "reportAge"));
             body["ageprobability"] = 100;
             body["ageupperprobability"] = Value.FromNumber(.05);
-            StringAssert.Contains(Render("StarReport", Value.FromDictionary(body), "reportAge"),
-                "an extremely old age for its stellar class, at 100000000 years");
+            Assert.Contains( "an extremely old age for its stellar class, at 100000000 years",
+Render("StarReport", Value.FromDictionary(body), "reportAge"));
         }
 
         [TestMethod]
@@ -210,7 +211,7 @@ namespace Tests
             var body = BodyValues();
             Assert.AreEqual("", Render(report, Value.FromDictionary(body), preference));
             body[ProbabilityName(property)] = 0;
-            StringAssert.Contains(Render(report, Value.FromDictionary(body), preference), expected);
+            Assert.Contains( expected, Render(report, Value.FromDictionary(body), preference));
             Assert.AreEqual("", Render(report, Value.FromDictionary(body)));
         }
 
@@ -232,7 +233,7 @@ namespace Tests
             body[property + "probability"] = 50;
             Assert.AreEqual("", Render(report, Value.FromDictionary(body), preference));
             body[property + "probability"] = 100;
-            StringAssert.Contains(Render(report, Value.FromDictionary(body), preference), "incredibly " + expected);
+            Assert.Contains( "incredibly " + expected, Render(report, Value.FromDictionary(body), preference));
         }
 
         [TestMethod]
@@ -244,7 +245,7 @@ namespace Tests
             body["eccentricityupperprobability"] = 100;
             Assert.AreEqual("", Render("BodyReportSummary", Value.FromDictionary(body), "reportInterestingOrbits"));
             body["eccentricityupperprobability"] = 0;
-            StringAssert.Contains(Render("BodyReportSummary", Value.FromDictionary(body), "reportInterestingOrbits"), "incredibly elliptical");
+            Assert.Contains( "incredibly elliptical", Render("BodyReportSummary", Value.FromDictionary(body), "reportInterestingOrbits"));
         }
 
         [TestMethod]
@@ -259,7 +260,8 @@ namespace Tests
             body["rotationaldurationprobability"] = Value.FromNumber(100 - double.Parse(probability, System.Globalization.CultureInfo.InvariantCulture));
             var output = Render("StarReport", Value.FromDictionary(body), "reportRotation");
             if (expected.Length == 0) Assert.AreEqual("", output);
-            else StringAssert.Contains(output, expected + " rate of rotation");
+            else
+                Assert.Contains( expected + " rate of rotation", output);
         }
 
         [TestMethod]
@@ -280,8 +282,8 @@ namespace Tests
             var body = BodyValues();
             body["rotationaldurationprobability"] = 0;
             body["rotationalperiod"] = Value.FromNumber(1.0 / 24);
-            StringAssert.Contains(Render("BodyReportSummary", Value.FromDictionary(body), "reportRapidRotation"), "1 hour");
-            StringAssert.Contains(Template("BodyReportSummary"), "{Round(reportbody.orbitalperiodprobability, 2)}");
+            Assert.Contains( "1 hour", Render("BodyReportSummary", Value.FromDictionary(body), "reportRapidRotation"));
+            Assert.Contains( "{Round(reportbody.orbitalperiodprobability, 2)}", Template("BodyReportSummary"));
         }
 
         [TestMethod]
@@ -292,10 +294,10 @@ namespace Tests
         {
             var body = new Body { bodyname = "Test", systemname = "Test", stellarclass = stellarClass, age = age };
             var value = Value.FromReflection(body, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            StringAssert.Contains(Render("LegacyStarReport", value, "reportAge"), "incredibly old age of " + age * 1000000 + " years");
+            Assert.Contains( "incredibly old age of " + (age * 1000000) + " years", Render("LegacyStarReport", value, "reportAge"));
             var migrated = Render("StarReport", value, "reportAge");
-            Assert.IsFalse(migrated.Contains("incredibly old"));
-            if (age == 0) Assert.IsFalse(migrated.Contains("0 years"));
+            Assert.DoesNotContain( "incredibly old", migrated );
+            if (age == 0) Assert.DoesNotContain( "0 years", migrated );
         }
 
         [TestMethod]
@@ -310,7 +312,7 @@ namespace Tests
             body[property + "probability"] = Value.FromNumber(oldRounded);
             Assert.AreEqual("", Render("LegacyStarReport", Value.FromDictionary(body), preference));
             body[property + "probability"] = Value.FromNumber(unrounded);
-            StringAssert.Contains(Render("LegacyStarReport", Value.FromDictionary(body), preference), expected);
+            Assert.Contains( expected, Render("LegacyStarReport", Value.FromDictionary(body), preference));
         }
 
         [TestMethod]
@@ -319,7 +321,7 @@ namespace Tests
             var body = BodyValues();
             body["massprobability"] = 0;
             Assert.AreEqual("", Render("LegacyBodyReportSummary", Value.FromDictionary(body), "reportMass"));
-            StringAssert.Contains(Render("BodyReportSummary", Value.FromDictionary(body), "reportMass"), "incredibly low mass");
+            Assert.Contains( "incredibly low mass", Render("BodyReportSummary", Value.FromDictionary(body), "reportMass"));
         }
 
         [TestMethod]
@@ -333,9 +335,10 @@ namespace Tests
             var value = Value.FromReflection(body, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             var legacy = Render("LegacyBodyReportSummary", value, "reportInterestingOrbits");
             var migrated = Render("BodyReportSummary", value, "reportInterestingOrbits");
-            StringAssert.Contains(legacy, expectedLegacy);
+            Assert.Contains( expectedLegacy, legacy);
             if (expectedMigrated.Length == 0) Assert.AreEqual("", migrated);
-            else StringAssert.Contains(migrated, expectedMigrated);
+            else
+                Assert.Contains( expectedMigrated, migrated);
         }
     }
 }

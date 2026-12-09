@@ -567,7 +567,8 @@ namespace Tests
             }
             finally { resume.Set(); await scheduling.WaitAsync(TimeSpan.FromSeconds(5), TestContext.CancellationToken); }
             await f.Flush();
-            CollectionAssert.AreEqual(new[] { "Trigger.", "Timeout." }, f.Messages.Select(s => s.message).ToArray());
+            var expected = new[] { "Trigger.", "Timeout." };
+            CollectionAssert.AreEqual(expected, f.Messages.Select(s => s.message).ToArray());
             Assert.AreEqual("Test body|Fresh|fallback", EDDI.Instance.State["report"]);
             var speech = f.Messages.Last();
             Assert.AreEqual(4, speech.priority); Assert.AreEqual("Test voice", speech.voice);
@@ -695,7 +696,8 @@ namespace Tests
             Assert.AreEqual("Replacement.", f.Messages.Single().message);
             Assert.AreEqual(1, f.Clock.ActiveTimers);
             await f.Say("Ready");
-            CollectionAssert.AreEqual(new[] { "Replacement.", "Child." }, f.Messages.Select(s => s.message).ToArray());
+            var expected = new[] { "Replacement.", "Child." };
+            CollectionAssert.AreEqual(expected, f.Messages.Select(s => s.message).ToArray());
             Assert.AreEqual(0, f.Clock.ActiveTimers);
         }
 
@@ -749,7 +751,8 @@ namespace Tests
             f.Clock.Advance(200); await f.Flush();
             Assert.AreEqual("Timeout replacement.", f.Messages.Single().message);
             await f.Say("Ready");
-            CollectionAssert.AreEqual(new[] { "Timeout replacement.", "Child." }, f.Messages.Select(s => s.message).ToArray());
+            var expected = new[] { "Timeout replacement.", "Child." };
+            CollectionAssert.AreEqual(expected, f.Messages.Select(s => s.message).ToArray());
         }
 
         [TestMethod]

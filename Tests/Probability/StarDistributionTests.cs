@@ -3,7 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using Utilities;
 
-namespace Tests
+namespace Tests.Probability
 {
     [TestClass, TestCategory("UnitTests")]
     public class StarDistributionTests
@@ -34,8 +34,8 @@ namespace Tests
             Assert.AreEqual(0.8430892317740224, distribution.CumulativeDistribution(Math.Exp(0.1)), 0.02);
             Assert.IsTrue(double.IsFinite(distribution.CumulativeDistribution(0)));
             // Probability's decimal conversion must remain safe at both ends of the input domain.
-            Assert.IsNotNull(Probability.CumulativeP(distribution, 0));
-            Assert.IsNotNull(Probability.CumulativeP(distribution, decimal.MaxValue));
+            Assert.IsNotNull(Utilities.Probability.CumulativeP(distribution, 0));
+            Assert.IsNotNull(Utilities.Probability.CumulativeP(distribution, decimal.MaxValue));
         }
 
         [TestMethod]

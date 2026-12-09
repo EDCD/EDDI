@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using Utilities;
 
-namespace Tests
+namespace Tests.Probability
 {
     [TestClass, TestCategory("UnitTests")]
     public class PlanetDistributionTests
@@ -45,8 +45,8 @@ namespace Tests
                 Assert.IsTrue(double.IsFinite(p) && p >= previous && p <= 1);
                 previous = p;
             }
-            Assert.IsNotNull(Probability.CumulativeP(distribution, decimal.MinValue));
-            Assert.IsNotNull(Probability.CumulativeP(distribution, decimal.MaxValue));
+            Assert.IsNotNull(Utilities.Probability.CumulativeP(distribution, decimal.MinValue));
+            Assert.IsNotNull(Utilities.Probability.CumulativeP(distribution, decimal.MaxValue));
         }
 
         [TestMethod]
@@ -63,7 +63,7 @@ namespace Tests
             Assert.AreEqual(.5, distribution.CumulativeDistribution(.028361), .02);
             Assert.AreEqual(.9, distribution.CumulativeDistribution(.199579), .02);
             var body = new Body { planetClass = PlanetClass.SudarskyClassVGasGiant, eccentricity = .01M };
-            Assert.AreEqual(Probability.CumulativeP(distribution, .01M), body.eccentricityprobability);
+            Assert.AreEqual(Utilities.Probability.CumulativeP(distribution, .01M), body.eccentricityprobability);
             Assert.AreEqual(.01M, body.eccentricity);
             body.eccentricity = null;
             Assert.IsNull(body.eccentricityprobability);
@@ -78,7 +78,7 @@ namespace Tests
             Assert.IsGreaterThan(distribution.CumulativeDistribution(0), distribution.CumulativeDistribution(1e-6));
             Assert.AreEqual(distribution.CumulativeDistribution(1e-6), distribution.CumulativeDistribution(1.999999e-6), 1e-12);
             var body = new Body { planetClass = PlanetClass.MetalRichBody, eccentricity = .000001999999M };
-            Assert.AreEqual(Probability.CumulativeP(distribution, body.eccentricity), body.eccentricityprobability);
+            Assert.AreEqual(Utilities.Probability.CumulativeP(distribution, body.eccentricity), body.eccentricityprobability);
             Assert.AreEqual(.000001999999M, body.eccentricity);
         }
 

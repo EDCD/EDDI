@@ -36,8 +36,8 @@ namespace Utilities
             if (distribution is IContinuousDistribution) { return CumulativeAt(distribution, value); }
             if (distribution is MixtureDistribution mixture)
             {
-                return mixture.FirstWeight * CumulativeBefore(mixture.First, value)
-                    + (1 - mixture.FirstWeight) * CumulativeBefore(mixture.Second, value);
+                return (mixture.FirstWeight * CumulativeBefore(mixture.First, value))
+                    + ((1 - mixture.FirstWeight) * CumulativeBefore(mixture.Second, value));
             }
             if (distribution is FittedDistribution fitted) { return fitted.CumulativeDistributionBefore(value); }
             return CumulativeAt(distribution, Math.BitDecrement(value));

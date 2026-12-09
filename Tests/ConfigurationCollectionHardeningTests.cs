@@ -70,7 +70,7 @@ namespace Tests
             {
                 var propertyName = (string)row[ 1 ];
                 var populatedJson = (string)row[ 2 ];
-                var emptyJson = populatedJson.StartsWith( "[" ) ? "[]" : "{}";
+                var emptyJson = populatedJson.StartsWith( '[' ) ? "[]" : "{}";
                 yield return [ row[ 0 ], propertyName, "{}", 0 ];
                 yield return [ row[ 0 ], propertyName, "{\"" + propertyName + "\":null}", 0 ];
                 yield return [ row[ 0 ], propertyName, "{\"" + propertyName + "\":" + emptyJson + "}", 0 ];
@@ -190,9 +190,12 @@ namespace Tests
         [DataRow( "Planet", "Moon" )]
         public void BodyParentsRetainPlanetAndMoonInference ( string parentType, string expectedType )
         {
-            var body = new Body { bodyType = null, planetClass = PlanetClass.EarthLikeBody };
-
-            body.parents = [ new Dictionary<string, int> { [ parentType ] = 0 } ];
+            var body = new Body
+            {
+                bodyType = null,
+                planetClass = PlanetClass.EarthLikeBody,
+                parents = [ new Dictionary<string, int> { [ parentType ] = 0 } ]
+            };
 
             Assert.AreEqual( expectedType, body.bodyType.edname );
             Assert.AreEqual( 0, body.parents.Single()[ parentType ] );
@@ -201,9 +204,12 @@ namespace Tests
         [TestMethod]
         public void BodyParentsNullRetainsStarInferenceWhenPlanetClassIsMissing ()
         {
-            var body = new Body { bodyType = null, planetClass = null };
-
-            body.parents = null;
+            var body = new Body
+            {
+                bodyType = null,
+                planetClass = null,
+                parents = null
+            };
 
             Assert.AreSame( BodyType.Star, body.bodyType );
             Assert.IsEmpty( body.parents );

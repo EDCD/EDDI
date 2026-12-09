@@ -7,12 +7,13 @@ using System;
 using System.Linq;
 using Utilities;
 
-namespace Tests
+namespace Tests.Probability
 {
     [TestClass, TestCategory("UnitTests")]
     public class FittedDistributionStatisticsTests
     {
         [TestMethod]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Tests" )]
         public void StandardFamiliesKeepTheirKnownMeansAndMedians()
         {
             var lognormal = new FittedDistribution(FittedDistributionFamily.LogNormal, new[] { 1.0, .4 });
@@ -30,6 +31,7 @@ namespace Tests
         }
 
         [TestMethod]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Tests" )]
         public void TruncationRenormalizesComponentWeightsAndChangesTheMean()
         {
             var positiveNormal = new FittedDistribution(FittedDistributionFamily.NormalStudentMixture, new[] { 1.0, 0, 2, 0, 1, .5 }, lower: 0);
@@ -37,23 +39,24 @@ namespace Tests
             Assert.AreEqual(2 * Normal.InvCDF(0, 1, .75), positiveNormal.Median, 1e-10);
             var exponential = new FittedDistribution(FittedDistributionFamily.Weibull, new[] { 1.0, 2.0 }, lower: 3);
             Assert.AreEqual(5, exponential.Mean, 1e-11);
-            Assert.AreEqual(3 + 2 * Math.Log(2), exponential.Median, 1e-11);
+            Assert.AreEqual(3 + (2 * Math.Log(2)), exponential.Median, 1e-11);
             var lognormal = new FittedDistribution(FittedDistributionFamily.LogNormal, new[] { 0.0, 1.0 }, upper: 1);
             Assert.AreEqual(Math.Exp(.5) * Normal.CDF(0, 1, -1) / .5, lognormal.Mean, 1e-12);
             Assert.AreEqual(Math.Exp(Normal.InvCDF(0, 1, .25)), lognormal.Median, 1e-12);
         }
 
         [TestMethod]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Tests" )]
         public void BetaPopulationsAndAffineSupportPreserveAnalyticMeans()
         {
             var beta = new FittedDistribution(FittedDistributionFamily.BetaMixture, new[] { .25, 1, 1, 2, 1 });
-            Assert.AreEqual(.25 * .5 + .75 * 2 / 3, beta.Mean, 1e-12);
+            Assert.AreEqual((.25 * .5) + (.75 * 2 / 3), beta.Mean, 1e-12);
             var scaled = new FittedDistribution(FittedDistributionFamily.ScaledBeta, new[] { 2.0, 3.0 }, lower: 10, upper: 30);
             Assert.AreEqual(18, scaled.Mean, 1e-12);
             var three = new FittedDistribution(FittedDistributionFamily.ThreeScaledBetaMixture, new[] { .2, .3, 1, 1, 2, 1, 1, 2 }, lower: 10, upper: 30);
-            Assert.AreEqual(10 + 20 * (.2 / 2 + .3 * 2 / 3 + .5 / 3), three.Mean, 1e-12);
+            Assert.AreEqual(10 + (20 * ((.2 / 2) + (.3 * 2 / 3) + (.5 / 3))), three.Mean, 1e-12);
             var core = new FittedDistribution(FittedDistributionFamily.CoreTwoBetaTail, new[] { .8, .25, 1, 1, 2, 1, 1, 1 }, lower: 0, upper: 1);
-            Assert.AreEqual(.8 * .2 * (.25 / 2 + .75 * 2 / 3) + .2 * .6, core.Mean, 1e-12);
+            Assert.AreEqual((.8 * .2 * ((.25 / 2) + (.75 * 2 / 3))) + (.2 * .6), core.Mean, 1e-12);
             var angular = new FittedDistribution(FittedDistributionFamily.NormalUniformMixture, new[] { .4, 0, 15 }, lower: -180, upper: 180);
             Assert.AreEqual(0, angular.Mean, 1e-12);
             Assert.AreEqual(0, angular.Median, 1e-12);
@@ -84,35 +87,43 @@ namespace Tests
         }
 
         [TestMethod]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Tests" )]
         public void ObservedAtomsContributeTheirWeightsAndOwnAnExactMedian()
         {
             var atZero = new FittedDistribution(FittedDistributionFamily.Uniform, Array.Empty<double>(), atoms: new[] { 0.0 }, atomWeights: new[] { .6 });
             Assert.AreEqual(72, atZero.Mean, 1e-12);
             Assert.AreEqual(0, atZero.Median);
+
             var nonzero = new FittedDistribution(FittedDistributionFamily.BetaMixture, new[] { .5, 1, 1, 1, 1 }, atoms: new[] { .2 }, atomWeights: new[] { .6 });
             Assert.AreEqual(.32, nonzero.Mean, 1e-12);
             Assert.AreEqual(.2, nonzero.Median);
+
             var gap = new FittedDistribution(FittedDistributionFamily.BetaMixture, new[] { .5, 1, 1, 1, 1 }, atoms: new[] { 10.0 }, atomWeights: new[] { .5 });
             Assert.AreEqual(1, gap.Median, 1e-12);
+
             var cancellation = new FittedDistribution(FittedDistributionFamily.Uniform, Array.Empty<double>(), atoms: new[] { -1e20, 1e20 }, atomWeights: new[] { .25, .25 });
             Assert.AreEqual(90, cancellation.Mean, 1e-12);
         }
 
         [TestMethod]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Tests" )]
         public void RecordedStatisticsIncludeLatticeJumpsAndOffLatticeAtoms()
         {
             var uniform = new FittedDistribution(FittedDistributionFamily.BetaMixture, new[] { .5, 1, 1, 1, 1 }, recordingQuantum: .1);
             Assert.AreEqual(.5, uniform.Mean, 1e-12);
             Assert.AreEqual(.5, uniform.Median);
+
             var withAtoms = new FittedDistribution(FittedDistributionFamily.BetaMixture, new[] { .5, 1, 1, 1, 1 }, atoms: new[] { 0.0, .35, 1.0 }, atomWeights: new[] { .1, .6, .1 }, recordingQuantum: .1);
             Assert.AreEqual(.41, withAtoms.Mean, 1e-12);
             Assert.AreEqual(.35, withAtoms.Median);
+
             var veryFine = new FittedDistribution(FittedDistributionFamily.BetaMixture, new[] { .5, 1, 1, 1, 1 }, recordingQuantum: 1e-12);
             Assert.AreEqual(.5, veryFine.Mean, 1e-10);
             Assert.AreEqual(.5, veryFine.Median, 1e-12);
         }
 
         [TestMethod]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Tests" )]
         public void QuantileMeansIntegrateSegmentsAndDoNotTruncateDivergentLogTails()
         {
             var probabilities = new[] { .01 }.Concat(Enumerable.Range(1, 19).Select(i => i * .05)).Append(.99).ToArray();
@@ -123,7 +134,7 @@ namespace Tests
             Assert.AreEqual(.5, bounded.Mean, 1e-12);
             Assert.AreEqual(.5, bounded.Median, 1e-12);
             var log = new FittedDistribution(FittedDistributionFamily.QuantileLinearCdf, probabilities, logCoordinates: true);
-            var expected = .01 * Math.Exp(.01) / 1.01 + Math.Exp(.99) - Math.Exp(.01) + .01 * Math.Exp(.99) / .99;
+            var expected = (.01 * Math.Exp(.01) / 1.01) + Math.Exp(.99) - Math.Exp(.01) + (.01 * Math.Exp(.99) / .99);
             Assert.AreEqual(expected, log.Mean, 1e-12);
             Assert.AreEqual(Math.Exp(.5), log.Median, 1e-12);
             var wide = probabilities.Select(x => x * 200).ToArray();
@@ -146,8 +157,8 @@ namespace Tests
                 var distribution = (FittedDistribution)typeof(PlanetClass).GetProperty(property).GetValue(planet);
                 var median = distribution.Median;
                 Assert.IsTrue(double.IsFinite(median), $"{entry[0]}/{property}");
-                Assert.IsTrue(distribution.CumulativeDistribution(median) >= .5 - 1e-12);
-                Assert.IsTrue(distribution.CumulativeDistribution(Math.BitDecrement(median)) <= .5 + 1e-12);
+                Assert.IsGreaterThanOrEqualTo( .5 - 1e-12, distribution.CumulativeDistribution(median));
+                Assert.IsLessThanOrEqualTo( .5 + 1e-12, distribution.CumulativeDistribution(Math.BitDecrement(median)));
                 var key = entry[0] + "/" + entry[1];
                 if (undefined.Contains(key)) Assert.IsTrue(double.IsNaN(distribution.Mean), key);
                 else if (infinite.Contains(key)) Assert.IsTrue(double.IsPositiveInfinity(distribution.Mean), key);
@@ -173,15 +184,16 @@ namespace Tests
         }
 
         [TestMethod]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Tests")]
         public void PopulationMeansAndAsymmetricQuantileBoundsUseProbabilityMass()
         {
             var two = new FittedDistribution(FittedDistributionFamily.LogNormalMixture, new[] { .3, 0, .5, 2, .25 });
-            Assert.AreEqual(.3 * Math.Exp(.125) + .7 * Math.Exp(2.03125), two.Mean, 1e-12);
+            Assert.AreEqual((.3 * Math.Exp(.125)) + (.7 * Math.Exp(2.03125)), two.Mean, 1e-12);
             var three = new FittedDistribution(FittedDistributionFamily.ThreeLogNormalMixture, new[] { .2, .3, 0, .5, 1, .5, 2, .5 });
-            Assert.AreEqual(.2 * Math.Exp(.125) + .3 * Math.Exp(1.125) + .5 * Math.Exp(2.125), three.Mean, 1e-12);
+            Assert.AreEqual((.2 * Math.Exp(.125)) + (.3 * Math.Exp(1.125)) + (.5 * Math.Exp(2.125)), three.Mean, 1e-12);
             var probabilities = new[] { .01 }.Concat(Enumerable.Range(1, 19).Select(i => i * .05)).Append(.99).ToArray();
             var cut = new FittedDistribution(FittedDistributionFamily.QuantileLinearCdf, probabilities, lower: 0, upper: .8);
-            Assert.AreEqual((.31995 + .0001 / Math.E) / (.8 - .01 / Math.E), cut.Mean, 1e-12);
+            Assert.AreEqual((.31995 + (.0001 / Math.E)) / (.8 - (.01 / Math.E)), cut.Mean, 1e-12);
             var logCut = new FittedDistribution(FittedDistributionFamily.QuantileLinearCdf, probabilities, lower: Math.Exp(.2), upper: Math.Exp(.8), logCoordinates: true);
             Assert.AreEqual((Math.Exp(.8) - Math.Exp(.2)) / .6, logCut.Mean, 1e-12);
             var nearCauchy = new FittedDistribution(FittedDistributionFamily.StudentT, new[] { 0.0, 1, 1 + 1e-12 }, lower: 0, upper: 3);
@@ -189,6 +201,7 @@ namespace Tests
         }
 
         [TestMethod]
+        [System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Tests" )]
         public void FiniteBoundsRemainEffectiveWhenUntruncatedMomentFormulasOverflow()
         {
             var unbounded = new FittedDistribution(FittedDistributionFamily.LogNormal, new[] { 0.0, 1e200 });

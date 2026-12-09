@@ -12,7 +12,7 @@ using System.Runtime.CompilerServices;
 using Utilities;
 using Utilities.MetaVariables;
 
-namespace Tests
+namespace Tests.Probability
 {
     [TestClass, TestCategory("UnitTests")]
     public class BodyProbabilityTests
@@ -28,55 +28,6 @@ namespace Tests
         ];
 
         [TestMethod]
-        public void ProbabilityDescriptionsReachTheVariableAndCottleMetadataPipelines()
-        {
-            var members = typeof(Body).GetProperties().Where(p => p.Name.EndsWith("probability", StringComparison.Ordinal)).ToArray();
-            CollectionAssert.AreEquivalent(ProbabilityProperties, members.Select(p => p.Name).ToArray());
-            var metadata = new MetaVariables(typeof(Body), null, 0);
-            var cottle = metadata.Results.AsCottleVariables();
-            foreach (var member in members)
-            {
-                Assert.AreEqual(typeof(decimal?), member.PropertyType, member.Name);
-                var attribute = member.GetCustomAttribute<PublicAPIAttribute>();
-                Assert.IsNotNull(attribute, member.Name);
-                var description = attribute.Description;
-                StringAssert.Contains(description, "Estimated percentage (0–100)", member.Name);
-                StringAssert.Contains(description, "including equal", member.Name);
-                StringAssert.Contains(description, "Undefined", member.Name);
-                StringAssert.Contains(description, "zero is valid", member.Name);
-                StringAssert.Contains(description, "without deliberate rounding", member.Name);
-                Assert.IsTrue(description.Contains("stellar class") || description.Contains("planet type"), member.Name);
-                var descriptor = metadata.Descriptors.Single(d => d.SourceType == typeof(Body) && d.SourceMemberName == member.Name);
-                Assert.AreEqual(typeof(decimal), descriptor.VariableType, member.Name);
-                Assert.AreEqual(description, descriptor.Description, member.Name);
-                Assert.IsFalse(descriptor.IsCollectionRoot || descriptor.IsObjectRoot, member.Name);
-                Assert.AreEqual(description, cottle.Single(v => v.key == member.Name).description, member.Name);
-                if (member.Name.EndsWith("upperprobability", StringComparison.Ordinal))
-                    StringAssert.Contains(description, "at or above", member.Name);
-                else if (member.Name.EndsWith("durationprobability", StringComparison.Ordinal))
-                    StringAssert.Contains(description, "ignoring direction", member.Name);
-                else
-                    StringAssert.Contains(description, "at or below", member.Name);
-            }
-            foreach (var member in members)
-            {
-                var description = member.GetCustomAttribute<PublicAPIAttribute>().Description;
-                Assert.IsFalse(description.Contains("signed", StringComparison.OrdinalIgnoreCase), member.Name);
-                Assert.IsFalse(description.Contains("absolute-value", StringComparison.OrdinalIgnoreCase), member.Name);
-            }
-            foreach (var name in new[] { "orbitalperiodprobability", "rotationalperiodprobability" })
-            {
-                var description = typeof(Body).GetProperty(name).GetCustomAttribute<PublicAPIAttribute>().Description;
-                StringAssert.Contains(description, "Negative periods describe retrograde", name);
-                StringAssert.Contains(description, "-10 is treated as lower than -2, not as a shorter cycle", name);
-                StringAssert.Contains(description, name.Replace("period", "duration"), name);
-            }
-            foreach (var name in new[] { "inclinationprobability", "tiltprobability" })
-                StringAssert.Contains(typeof(Body).GetProperty(name).GetCustomAttribute<PublicAPIAttribute>().Description,
-                    "-10 degrees is lower than -2 degrees", name);
-        }
-
-        [TestMethod]
         [DataRow(typeof(StarClass))]
         [DataRow(typeof(PlanetClass))]
         public void ClassFrequencyDescriptionsAreDistinctFromMeasurementPercentages(Type type)
@@ -85,9 +36,9 @@ namespace Tests
             Assert.AreEqual(typeof(decimal?), member.PropertyType);
             var attribute = member.GetCustomAttribute<PublicAPIAttribute>();
             Assert.IsNotNull(attribute);
-            StringAssert.Contains(attribute.Description, "0–100");
-            StringAssert.Contains(attribute.Description, "class frequency");
-            StringAssert.Contains(attribute.Description, "not a within-class measurement");
+            Assert.Contains( "0–100", attribute.Description);
+            Assert.Contains( "class frequency", attribute.Description);
+            Assert.Contains( "not a within-class measurement", attribute.Description);
             var metadata = new MetaVariables(type, null, 0);
             Assert.AreEqual(attribute.Description, metadata.Results.AsCottleVariables().Single(v => v.key == "percentage").description);
             foreach (var distribution in type.GetProperties().Where(p => typeof(IUnivariateDistribution).IsAssignableFrom(p.PropertyType)))
@@ -104,8 +55,8 @@ namespace Tests
             var descriptor = metadata.Descriptors.Single(d => d.KeysPath.SequenceEqual(new[] { property, "percentage" }));
             Assert.AreEqual(expected, descriptor.Description);
             Assert.AreEqual(typeof(decimal), descriptor.VariableType);
-            Assert.IsFalse(metadata.Descriptors.Any(d => d.KeysPath.FirstOrDefault() == property
-                && d.KeysPath.Any(k => k.EndsWith("distribution", StringComparison.Ordinal))));
+            Assert.DoesNotContain( d => d.KeysPath[0] == property
+                && d.KeysPath.Any(k => k.EndsWith("distribution", StringComparison.Ordinal)), metadata.Descriptors);
         }
 
         [TestMethod]
@@ -150,7 +101,8 @@ namespace Tests
             mapped.ResolveBody(subject);
             object source = type == typeof(StarScannedEvent) ? new StarScannedEvent(timestamp, "Detailed", subject)
                 : type == typeof(BodyScannedEvent) ? new BodyScannedEvent(timestamp, "Detailed", subject) : mapped;
-            var names = new[] { "ageupperprobability", "eccentricityupperprobability", "orbitaldurationprobability", "rotationaldurationprobability" }
+            var strings = new[] { "ageupperprobability", "eccentricityupperprobability", "orbitaldurationprobability", "rotationaldurationprobability" };
+            var names = strings
                 .Where(name => type == typeof(StarScannedEvent) || name != "ageupperprobability").ToArray();
             foreach (var name in names)
             {
@@ -202,8 +154,8 @@ namespace Tests
         public void StellarPeriodAliasMetadataUsesTheSameDayUnitsAsTheBody(string property)
         {
             var attribute = typeof(StarScannedEvent).GetProperty(property).GetCustomAttribute<PublicAPIAttribute>();
-            StringAssert.Contains(attribute.Description, "Earth days");
-            StringAssert.Contains(typeof(Body).GetProperty(property).GetCustomAttribute<PublicAPIAttribute>().Description, "days");
+            Assert.Contains( "Earth days", attribute.Description);
+            Assert.Contains( "days", typeof(Body).GetProperty(property).GetCustomAttribute<PublicAPIAttribute>().Description);
             var variables = new MetaVariables(typeof(StarScannedEvent), null, 0).Results.AsCottleVariables();
             Assert.AreEqual(attribute.Description, variables.Single(v => v.key == property).description);
         }
@@ -225,18 +177,18 @@ namespace Tests
 
             foreach (var value in new[] { -2M, -1M, 0M, .25M, .5M, .75M, 1M, 2M })
             {
-                Assert.AreEqual(Probability.CumulativeP(star.eccentricitydistribution, value),
-                    Probability.CumulativeP(planet.eccentricitydistribution, value), $"{family} lower at {value}");
-                Assert.AreEqual(Probability.UpperTailP(star.eccentricitydistribution, value),
-                    Probability.UpperTailP(planet.eccentricitydistribution, value), $"{family} upper at {value}");
-                Assert.AreEqual(Probability.CumulativeAbsoluteP(star.orbitalperioddistribution, value),
-                    Probability.CumulativeAbsoluteP(planet.orbitalperioddistribution, value), $"{family} orbit duration at {value}");
-                Assert.AreEqual(Probability.CumulativeAbsoluteP(star.rotationalperioddistribution, value),
-                    Probability.CumulativeAbsoluteP(planet.rotationalperioddistribution, value), $"{family} rotation duration at {value}");
-                var lower = Probability.CumulativeP(star.eccentricitydistribution, value).Value;
-                var upper = Probability.UpperTailP(star.eccentricitydistribution, value).Value;
+                Assert.AreEqual(Utilities.Probability.CumulativeP(star.eccentricitydistribution, value),
+                    Utilities.Probability.CumulativeP(planet.eccentricitydistribution, value), $"{family} lower at {value}");
+                Assert.AreEqual(Utilities.Probability.UpperTailP(star.eccentricitydistribution, value),
+                    Utilities.Probability.UpperTailP(planet.eccentricitydistribution, value), $"{family} upper at {value}");
+                Assert.AreEqual(Utilities.Probability.CumulativeAbsoluteP(star.orbitalperioddistribution, value),
+                    Utilities.Probability.CumulativeAbsoluteP(planet.orbitalperioddistribution, value), $"{family} orbit duration at {value}");
+                Assert.AreEqual(Utilities.Probability.CumulativeAbsoluteP(star.rotationalperioddistribution, value),
+                    Utilities.Probability.CumulativeAbsoluteP(planet.rotationalperioddistribution, value), $"{family} rotation duration at {value}");
+                var lower = Utilities.Probability.CumulativeP(star.eccentricitydistribution, value).Value;
+                var upper = Utilities.Probability.UpperTailP(star.eccentricitydistribution, value).Value;
                 Assert.IsTrue(lower >= 0 && lower <= 100 && upper >= 0 && upper <= 100);
-                Assert.IsTrue(lower + upper >= 100M - .000000000001M, $"Lost equal values for {family} at {value}");
+                Assert.IsGreaterThanOrEqualTo( 100M - .000000000001M, lower + upper, $"Lost equal values for {family} at {value}");
             }
             var checkpoint = family switch
             {
@@ -248,9 +200,9 @@ namespace Tests
             // Independent analytical values prevent equal results from merely hiding a shared error.
             foreach (var distribution in new[] { star.eccentricitydistribution, planet.eccentricitydistribution })
             {
-                Assert.AreEqual(checkpoint.Lower, (double)Probability.CumulativeP(distribution, checkpoint.Value).Value, 1e-12);
-                Assert.AreEqual(checkpoint.Upper, (double)Probability.UpperTailP(distribution, checkpoint.Value).Value, 1e-12);
-                Assert.AreEqual(checkpoint.Duration, (double)Probability.CumulativeAbsoluteP(distribution, checkpoint.Value).Value, 1e-12);
+                Assert.AreEqual(checkpoint.Lower, (double)Utilities.Probability.CumulativeP(distribution, checkpoint.Value).Value, 1e-12);
+                Assert.AreEqual(checkpoint.Upper, (double)Utilities.Probability.UpperTailP(distribution, checkpoint.Value).Value, 1e-12);
+                Assert.AreEqual(checkpoint.Duration, (double)Utilities.Probability.CumulativeAbsoluteP(distribution, checkpoint.Value).Value, 1e-12);
             }
         }
 
@@ -312,13 +264,13 @@ namespace Tests
         {
             var body = new Body { planetClass = PlanetClass.SudarskyClassVGasGiant, eccentricity = .01M };
             // The accepted Class V sample has 1156/14887 bodies tied at exactly .01.
-            Assert.IsTrue(body.eccentricityprobability + body.eccentricityupperprobability > 107M);
-            Assert.IsTrue(body.eccentricityupperprobability >= 7.7M);
+            Assert.IsGreaterThan( 107M, (body.eccentricityprobability + body.eccentricityupperprobability) ?? 0);
+            Assert.IsGreaterThanOrEqualTo( 7.7M, body.eccentricityupperprobability ?? 0);
             body.eccentricity = 0;
             Assert.AreEqual(100M, body.eccentricityupperprobability);
-            var grid = new FittedDistribution(FittedDistributionFamily.Uniform, new double[0],
+            var grid = new FittedDistribution(FittedDistributionFamily.Uniform, Array.Empty<double>(),
                 lower: 0, upper: 1, recordingQuantum: .01);
-            Assert.IsTrue(Probability.CumulativeP(grid, .99M) + Probability.UpperTailP(grid, .99M) > 100M);
+            Assert.IsGreaterThan( 100M, (Utilities.Probability.CumulativeP(grid, .99M) + Utilities.Probability.UpperTailP(grid, .99M)) ?? 0);
         }
 
         [TestMethod]
@@ -329,8 +281,8 @@ namespace Tests
         {
             var body = new Body { planetClass = PlanetClass.MetalRichBody,
                 eccentricity = decimal.Parse(eccentricity, CultureInfo.InvariantCulture) };
-            Assert.IsTrue(body.eccentricityprobability > (decimal)lowerThreshold);
-            Assert.IsTrue(body.eccentricityupperprobability >= (decimal)upperThreshold);
+            Assert.IsGreaterThan( (decimal)lowerThreshold, body.eccentricityprobability ?? 0);
+            Assert.IsGreaterThanOrEqualTo( (decimal)upperThreshold, body.eccentricityupperprobability ?? 0);
         }
 
         [TestMethod]
@@ -350,8 +302,8 @@ namespace Tests
             Assert.AreEqual(rotation, body.rotationaldurationprobability);
             Assert.AreEqual(0M, body.orbitalperiodprobability);
             Assert.AreEqual(0M, body.rotationalperiodprobability);
-            Assert.IsTrue(signedOrbit > body.orbitalperiodprobability);
-            Assert.IsTrue(signedRotation > body.rotationalperiodprobability);
+            Assert.IsGreaterThan( body.orbitalperiodprobability ?? 0, signedOrbit ?? 0 );
+            Assert.IsGreaterThan( body.rotationalperiodprobability ?? 0, signedRotation ?? 0 );
             Assert.AreEqual(-100M, body.orbitalperiod);
             Assert.AreEqual(-2M, body.rotationalperiod);
         }
@@ -370,9 +322,9 @@ namespace Tests
             body.rotationalperiod = -2;
             Assert.AreEqual(orbit, body.orbitaldurationprobability);
             Assert.AreEqual(rotation, body.rotationaldurationprobability);
-            Assert.IsTrue(signedOrbit > body.orbitalperiodprobability);
-            Assert.IsTrue(signedRotation > body.rotationalperiodprobability);
-            Assert.AreEqual(Probability.CumulativeP(StarClass.M.rotationalperioddistribution, -2), body.rotationalperiodprobability);
+            Assert.IsGreaterThan( body.orbitalperiodprobability ?? 0, signedOrbit ?? 0 );
+            Assert.IsGreaterThan( body.rotationalperiodprobability ?? 0, signedRotation ?? 0 );
+            Assert.AreEqual(Utilities.Probability.CumulativeP(StarClass.M.rotationalperioddistribution, -2), body.rotationalperiodprobability);
             body.orbitalperiod = null;
             Assert.IsNull(body.orbitalperiodprobability);
             Assert.IsNull(body.orbitaldurationprobability);

@@ -22,6 +22,8 @@ namespace Tests
         [TestInitialize]
         public void Start () => MakeSafe();
 
+        public TestContext TestContext { get; set; }
+
         private static EDDNBody Body ( string bodyName = "Earth" ) => new()
         {
             schemaRef = "https://eddn.edcd.io/schemas/journal/1/test",
@@ -70,10 +72,10 @@ namespace Tests
             second.message["nested"] = JObject.Parse( """{"items":[{"y":4,"z":3}],"a":1,"b":2}""" );
             await sender.sendMessageAsync( first );
             await sender.sendMessageAsync( second );
-            var request = handler.Requests.Single();
-            StringAssert.Contains( Encoding.UTF8.GetString( request.Payload ), "\"b\":2,\"a\":1" );
-            Sign( request.Payload, out var signature );
-            Assert.AreEqual( signature, request.Signature );
+            var (Payload, Signature, Compressed) = handler.Requests.Single();
+            Assert.Contains( "\"b\":2,\"a\":1" , Encoding.UTF8.GetString( Payload ));
+            Sign( Payload, out var signature );
+            Assert.AreEqual( signature, Signature );
         }
 
         [TestMethod]
@@ -134,7 +136,7 @@ namespace Tests
                 Assert.HasCount( 1, handler.Requests );
                 Assert.IsFalse( sending.IsCompleted );
             }
-            finally { release.TrySetResult(); await sending.WaitAsync( TimeSpan.FromSeconds( 10 ) ); }
+            finally { release.TrySetResult(); await sending.WaitAsync( TimeSpan.FromSeconds( 10 ), TestContext.CancellationToken ); }
 
             clock.Advance( TimeSpan.FromMinutes( 10 ) - TimeSpan.FromSeconds( 1 ) );
             await sender.sendMessageAsync( Body() );
@@ -174,7 +176,7 @@ namespace Tests
                 sending.Add( sender.sendMessageAsync( Body( "overflow" ) ) );
                 await sender.sendMessageAsync( Body( "0" ) );
             }
-            finally { release.TrySetResult(); await Task.WhenAll( sending ).WaitAsync( TimeSpan.FromSeconds( 30 ) ); }
+            finally { release.TrySetResult(); await Task.WhenAll( sending ).WaitAsync( TimeSpan.FromSeconds( 30 ), TestContext.CancellationToken ); }
             Assert.HasCount( 4098, handler.Requests );
             await sender.sendMessageAsync( Body( "overflow" ) );
             await sender.sendMessageAsync( Body( "overflow" ) );

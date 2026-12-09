@@ -3,7 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using Utilities;
 
-namespace Tests
+namespace Tests.Probability
 {
     [TestClass, TestCategory("UnitTests")]
     public class MixtureDistributionTests
@@ -54,7 +54,7 @@ namespace Tests
             }
             Assert.AreEqual(0, mixture.CumulativeDistribution(double.NegativeInfinity));
             Assert.AreEqual(1, mixture.CumulativeDistribution(double.PositiveInfinity));
-            Assert.AreEqual(50.0, (double)Probability.CumulativeP(mixture, (decimal)mixture.Median).Value, 1e-10);
+            Assert.AreEqual(50.0, (double)Utilities.Probability.CumulativeP(mixture, (decimal)mixture.Median).Value, 1e-10);
         }
 
         [TestMethod]
