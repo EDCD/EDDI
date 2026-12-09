@@ -755,6 +755,15 @@
       "default": true,
       "includes": null
     },
+    "Corrosive cargo check": {
+      "enabled": true,
+      "priority": null,
+      "responder": false,
+      "script": "{_ Check the current ship inventory for corrosive cargo. _}\r\n{if vehicle = \"Ship\" && ship:\r\n    {set corrosiveAmount to 0}\r\n    {for cargo in inventory:\r\n        {if cargo.commodityDef.corrosive:\r\n            {set corrosiveAmount to corrosiveAmount + cargo.total}\r\n        }\r\n    }\r\n    {if corrosiveAmount > 0:\r\n        {set protectedCapacity to 0}\r\n        {set capacityKnown to len(ship.compartments) > 0}\r\n        {for compartment in ship.compartments:\r\n            {if compartment.module:\r\n                {set rack to compartment.module}\r\n                {if rack.basename = \"CorrosionResistantCargoRack\":\r\n                    {if type(rack.class) = \"number\" && rack.class > 0:\r\n                        {set rackCapacity to pow(2, rack.class)}\r\n                        {_ The original 1E rack holds one tonne, unlike 1F. _}\r\n                        {if rack.class = 1:\r\n                            {if rack.grade = \"E\": {set rackCapacity to 1}\r\n                            |elif rack.grade != \"F\": {set capacityKnown to false}}\r\n                        }\r\n                        {for modifier in rack.modifiers:\r\n                            {if modifier.EDName = \"CargoCapacity\":\r\n                                {if type(modifier.currentValue) = \"number\" && modifier.currentValue >= 0:\r\n                                    {set rackCapacity to modifier.currentValue}\r\n                                }\r\n                            }\r\n                        }\r\n                        {set protectedCapacity to protectedCapacity + rackCapacity}\r\n                    |else:\r\n                        {set capacityKnown to false}\r\n                    }\r\n                }\r\n            }\r\n        }\r\n        {if !capacityKnown:\r\n            Caution: corrosive cargo is aboard, but protected cargo capacity could not be determined.\r\n        |elif protectedCapacity = 0:\r\n            Warning: {Approximate(corrosiveAmount)} {if corrosiveAmount = 1: tonne |else: tonnes}\r\n            of corrosive cargo aboard with no corrosion-resistant cargo capacity.\r\n        |elif corrosiveAmount > protectedCapacity:\r\n            Warning: corrosive cargo exceeds protected capacity by\r\n            {set excess to corrosiveAmount - protectedCapacity}\r\n            {Approximate(excess)} {if excess = 1: tonne |else: tonnes}.\r\n        }\r\n    }\r\n}",
+      "default": true,
+      "name": "Corrosive cargo check",
+      "description": "Reports corrosive ship cargo that exceeds known corrosion-resistant capacity."
+    },
     "Crew assigned": {
       "name": "Crew assigned",
       "description": "Se activa cuando asignas a alguien a tu tripulación",

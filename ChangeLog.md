@@ -41,6 +41,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Carrier jump engaged` updated to use the event variables `event.originId64` and `event.id64` for describing changes to the galactic region.
       * `Cockpit breached` updated to align tone with the rest of the default personality.
       * `Colonisation contribution` revised to allow users to specify a cap on the number of commodities listed.
+      * `Corrosive cargo check` added.
       * `Discovery scan` updated to support multiple planetary vehicle hangar types. 
       * `Disembark` updated to optionally provide a short briefing when disembarking to the surface of a planetary body. 
       * `Dropship deployment` default script added.
