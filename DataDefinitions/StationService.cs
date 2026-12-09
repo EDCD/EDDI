@@ -28,7 +28,6 @@ namespace EddiDataDefinitions
         public static readonly StationService CrewLounge = new("CrewLounge");
         public static readonly StationService Dock = new("Dock");
         public static readonly StationService Exploration = new("Exploration");
-        public static readonly StationService Facilitator = new("Facilitator");
         public static readonly StationService FleetCarrierFuel = new( "FleetCarrierFuel" );
         public static readonly StationService FleetCarrierManagement = new( "FleetCarrierManagement" );
         public static readonly StationService FlightController = new("FlightController");
@@ -59,6 +58,7 @@ namespace EddiDataDefinitions
         public static readonly StationService StationMenu = new("StationMenu");
         public static readonly StationService TechBroker = new("TechBroker");
         public static readonly StationService Tuning = new("Tuning");
+        public static readonly StationService UnderworldContact = new("UnderworldContact");
         public static readonly StationService VistaGenomics = new("VistaGenomics");
         public static readonly StationService VoucherRedemption = new("VoucherRedemption");
         public static readonly StationService Workshop = new("Workshop");

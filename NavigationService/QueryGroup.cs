@@ -40,7 +40,7 @@ namespace EddiNavigationService
                     return
                     [
                         QueryType.encoded,
-                        QueryType.facilitator,
+                        QueryType.recordcleaner,
                         QueryType.guardian,
                         QueryType.human,
                         QueryType.manufactured,

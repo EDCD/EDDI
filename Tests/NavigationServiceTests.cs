@@ -121,7 +121,7 @@ namespace Tests
         [DataRow(QueryType.human, null, null, 10000.0, true, "Altair", "Solo Orbiter")]
         [DataRow(QueryType.scorpion, null, null, 10000.0, true, "Gendalla", "Aksyonov Installation")]
         [DataRow(QueryType.scoop, null, null, 10.0, true, "Sol", null)]
-        [DataRow(QueryType.facilitator, null, null, 10000.0, true, "Barnard's Star", "Levi-Strauss Installation" )]
+        [DataRow(QueryType.recordcleaner, null, null, 10000.0, true, "Barnard's Star", "Levi-Strauss Installation" )]
         public async Task TestNavQueryAsync(QueryType query, string stringArg0, string stringArg1, double numericArg, bool prioritizeOrbitalStations, string expectedStarSystem, string expectedStationName)
         {
             // Setup

@@ -189,10 +189,6 @@
     <value>Missions Generated</value>
     <comment>Station Service: MissionsGenerated</comment>
   </data>
-  <data name="Facilitator" xml:space="preserve">
-    <value>Interstellar Factors Contact</value>
-    <comment>Station Service: Facilitator (means "Interstellar Factors Contact)</comment>
-  </data>
   <data name="Research" xml:space="preserve">
     <value>Research</value>
     <comment>Station Service: Research</comment>
@@ -308,5 +304,9 @@
   <data name="SquadronBank" xml:space="preserve">
     <value>Squadron Bank</value>
     <comment>Station Service: squadronBank</comment>
+  </data>
+  <data name="UnderworldContact" xml:space="preserve">
+    <value>Record Cleaner</value>
+    <comment>Station Service: UnderworldContact</comment>
   </data>
 </root>

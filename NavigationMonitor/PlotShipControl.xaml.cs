@@ -261,7 +261,7 @@ namespace EddiNavigationMonitor
             switch ( queryType )
             {
                 case QueryType.encoded:
-                case QueryType.facilitator:
+                case QueryType.recordcleaner:
                 case QueryType.guardian:
                 case QueryType.human:
                 case QueryType.manufactured:
@@ -293,7 +293,7 @@ namespace EddiNavigationMonitor
             switch ( queryType )
             {
                 case QueryType.encoded:
-                case QueryType.facilitator:
+                case QueryType.recordcleaner:
                 case QueryType.guardian:
                 case QueryType.human:
                 case QueryType.manufactured:

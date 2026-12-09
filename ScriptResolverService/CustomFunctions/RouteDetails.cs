@@ -55,7 +55,7 @@ namespace EddiScriptResolverService.CustomFunctions
                         break;
                     }
                     case QueryType.encoded:
-                    case QueryType.facilitator:
+                    case QueryType.recordcleaner:
                     case QueryType.guardian:
                     case QueryType.human:
                     case QueryType.manufactured:

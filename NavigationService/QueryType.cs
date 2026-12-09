@@ -8,7 +8,7 @@ namespace EddiNavigationService
         route,
         encoded,
         expiring,
-        facilitator,
+        recordcleaner,
         farthest,
         guardian,
         human,

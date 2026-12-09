@@ -50,10 +50,10 @@ namespace EddiNavigationService.QueryResolvers
     [UsedImplicitly]
     public class InterstellarFactors : ServiceQueryResolver, IQueryResolver
     {
-        public QueryType Type => QueryType.facilitator;
+        public QueryType Type => QueryType.recordcleaner;
         private static readonly Dictionary<string, object> SpanshQueryFilter = new()
             {
-                { "services", new { value = new[] { "Interstellar Factors Contact" } } }
+                { "services", new { value = new[] { StationService.UnderworldContact.invariantName } } }
             };
 
         public Task<RouteDetailsEvent> ResolveAsync ( Query query, StarSystem startSystem ) =>
