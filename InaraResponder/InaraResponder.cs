@@ -675,7 +675,6 @@ namespace EddiInaraResponder
             if (!string.IsNullOrEmpty(currentShip?.EDName) && currentShip.EDName == @event.edModel)
             {
                 currentShipData.Add("shipRole", (currentShip.Role ?? Role.MultiPurpose).invariantName);
-                currentShipData.Add("isHot", currentShip.hot);
             }
             inaraService.EnqueueAPIEvent(new InaraAPIEvent(@event.timestamp, "setCommanderShip", currentShipData));
         }
@@ -697,7 +696,6 @@ namespace EddiInaraResponder
             if (!string.IsNullOrEmpty(currentShip?.EDName) && currentShip.EDName == @event.edModel)
             {
                 currentShipData.Add("shipRole", (currentShip.Role ?? Role.MultiPurpose).invariantName);
-                currentShipData.Add("isHot", currentShip.hot);
                 currentShipData.Add("shipMaxJumpRange", currentShip.maxjumprange);
                 currentShipData.Add("shipCargoCapacity", currentShip.cargocapacity);
             }
@@ -747,7 +745,6 @@ namespace EddiInaraResponder
                     {"itemValue", module.price},
                     {"itemHealth", module.health / 100}, // From 0 - 1
                     {"isOn", module.enabled},
-                    {"isHot", module.hot},
                     {"itemPriority", module.priority},
                     {"itemAmmoClip", module.clipcapacity},
                     {"itemAmmoHopper", module.hoppercapacity}
@@ -809,7 +806,6 @@ namespace EddiInaraResponder
                 {
                     storedShipData.Add("shipName", storedShip.name);
                     storedShipData.Add("shipIdent", storedShip.ident);
-                    storedShipData.Add("isHot", storedShip.hot);
                     storedShipData.Add("shipRole", (storedShip.Role ?? Role.MultiPurpose).invariantName);
                 }
                 inaraService.EnqueueAPIEvent(new InaraAPIEvent(@event.timestamp, "setCommanderShip", storedShipData));
@@ -834,7 +830,6 @@ namespace EddiInaraResponder
                 currentShipData.Add("shipName", currentShip.name);
                 currentShipData.Add("shipIdent", currentShip.ident);
                 currentShipData.Add("shipRole", (currentShip.Role ?? Role.MultiPurpose).invariantName);
-                currentShipData.Add("isHot", currentShip.hot);
             }
             inaraService.EnqueueAPIEvent(new InaraAPIEvent(@event.timestamp, "setCommanderShip", currentShipData));
         }
@@ -886,7 +881,6 @@ namespace EddiInaraResponder
                 {
                     storedShipData.Add("shipName", storedShip.name);
                     storedShipData.Add("shipIdent", storedShip.ident);
-                    storedShipData.Add("isHot", storedShip.hot);
                     storedShipData.Add("shipRole", (storedShip.Role ?? Role.MultiPurpose).invariantName);
                 }
                 inaraService.EnqueueAPIEvent(new InaraAPIEvent(@event.timestamp, "setCommanderShip", storedShipData));
@@ -910,7 +904,6 @@ namespace EddiInaraResponder
                 {
                     { "itemName", storedModule?.module?.edname },
                     { "itemValue", storedModule?.module?.price },
-                    { "isHot", storedModule?.module?.hot },
                     { "starsystemName", storedModule?.system },
                     { "stationName", storedModule?.station },
                     { "marketID", storedModule?.marketid }

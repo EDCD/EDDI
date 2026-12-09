@@ -509,7 +509,6 @@ namespace EddiVoiceAttackResponder
                     RuntimeSetText( $"{prefix} rebuy (spoken)", Humanise( ship?.rebuy ) );
                     RuntimeSetDecimal( $"{prefix} health", ship?.health );
                     RuntimeSetInt( $"{prefix} cargo capacity", ship?.cargocapacity );
-                    RuntimeSetBoolean( $"{prefix} hot", ship?.hot );
 
                     setShipModuleValues( ship?.bulkheads, $"{prefix} bulkheads" );
                     setShipModuleValues( ship?.powerplant, $"{prefix} power plant" );

@@ -53,7 +53,6 @@ namespace EddiEvents
                             ship.LocalId = JsonParsing.getInt( shipData, "ShipID" );
                             ship.name = JsonParsing.getString( shipData, "Name" );
                             ship.value = JsonParsing.getLong( shipData, "Value" );
-                            ship.hot = JsonParsing.getOptionalBool( shipData, "Hot" ) ?? false;
                             ship.intransit = JsonParsing.getOptionalBool( shipData, "InTransit" ) ?? false;
                             ship.transferprice = JsonParsing.getOptionalLong( shipData, "TransferPrice" );
                             ship.transfertime = JsonParsing.getOptionalLong( shipData, "TransferTime" );

@@ -231,14 +231,6 @@ namespace EddiShipMonitor
             {
                 handleStoredShipsEvent( storedShipsEvent );
             }
-            else if (@event is BountyIncurredEvent bountyIncurredEvent)
-            {
-                handleBountyIncurredEvent(bountyIncurredEvent);
-            }
-            else if (@event is BountyPaidEvent bountyPaidEvent)
-            {
-                handleBountyPaidEvent(bountyPaidEvent);
-            }
         }
 
         private void handleCargoEvent ( CargoEvent @event )
@@ -521,7 +513,6 @@ namespace EddiShipMonitor
                 ship.model = @event.shipDefinition.model ?? @event.ship ?? @event.edModel;
                 setShipName(ship, @event.shipname);
                 setShipIdent(ship, @event.shipident);
-                ship.hot = @event.hot;
 
                 // Augment with template values
                 ship.Augment();
@@ -650,7 +641,6 @@ namespace EddiShipMonitor
                                 shipInYard.name = shipInEvent.name;
                             }
                             shipInYard.value = shipInEvent.value;
-                            shipInYard.hot = shipInEvent.hot;
                             shipInYard.intransit = shipInEvent.intransit;
                             shipInYard.StoredLocation = shipInEvent.StoredLocation;
                             shipInYard.distance = shipInEvent.distance;
@@ -1123,60 +1113,6 @@ namespace EddiShipMonitor
                 if ( !@event.fromLoad )
                 {
                     writeShips();
-                }
-            }
-        }
-
-        private void handleBountyIncurredEvent ( BountyIncurredEvent @event )
-        {
-            if ( @event.timestamp > updatedAt )
-            {
-                // Committing a crime while on foot or in a taxi won't make your ship "hot"
-                if ( EDDI.Instance.GameState.Vehicle == Constants.VEHICLE_LEGS ||
-                     EDDI.Instance.GameState.Vehicle == Constants.VEHICLE_TAXI )
-                {
-                    return;
-                }
-
-                updatedAt = @event.timestamp;
-                Ship ship = null;
-
-                if ( EDDI.Instance.GameState.Vehicle == Constants.VEHICLE_MULTICREW )
-                {
-                    // Committing a crime while in multicrew will make your most valuable ship "hot"
-                    ship = shipyard.ToList().OrderByDescending( s => s.value ).FirstOrDefault();
-                }
-
-                if ( EDDI.Instance.GameState.Vehicle == Constants.VEHICLE_SHIP || EDDI.Instance.GameState.Vehicle == Constants.VEHICLE_SRV )
-                {
-                    // Committing a crime while in a ship, ship-launched fighter, or SRV will make your ship "hot"
-                    ship = GetCurrentShip();
-                }
-
-                if ( ship != null )
-                {
-                    ship.hot = true;
-                    if ( !@event.fromLoad ) { writeShips(); }
-                }
-            }
-        }
-
-        private void handleBountyPaidEvent(BountyPaidEvent @event)
-        {
-            if (@event.timestamp > updatedAt)
-            {
-                updatedAt = @event.timestamp;
-                lock ( shipyardLock )
-                {
-                    var ship = GetShip(@event.shipid);
-                    if ( ship != null )
-                    {
-                        ship.hot = false;
-                        if ( !@event.fromLoad )
-                        {
-                            writeShips();
-                        }
-                    }
                 }
             }
         }

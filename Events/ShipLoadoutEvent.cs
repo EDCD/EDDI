@@ -50,9 +50,6 @@ namespace EddiEvents
         [PublicAPI("The health of the ship's hull")]
         public decimal hullhealth { get; private set; }
 
-        [PublicAPI("True if the ship is `hot`")]
-        public bool hot { get; private set; }
-
         [PublicAPI("The paintjob of the ship")]
         public string paintjob { get; private set; }
 
@@ -70,7 +67,7 @@ namespace EddiEvents
 
         public string edModel { get; private set; }
 
-        public ShipLoadoutEvent(DateTime timestamp, string ship, int shipId, string shipName, string shipIdent, long? hullValue, long? modulesValue, decimal hullHealth, decimal unladenmass, decimal maxjumprange, long rebuy, bool hot, List<Compartment> compartments, List<Hardpoint> hardpoints, string paintjob) : base(timestamp, NAME)
+        public ShipLoadoutEvent(DateTime timestamp, string ship, int shipId, string shipName, string shipIdent, long? hullValue, long? modulesValue, decimal hullHealth, decimal unladenmass, decimal maxjumprange, long rebuy, List<Compartment> compartments, List<Hardpoint> hardpoints, string paintjob) : base(timestamp, NAME)
         {
             this.edModel = ship;
             this.shipid = shipId;
@@ -82,7 +79,6 @@ namespace EddiEvents
             this.unladenmass = unladenmass;
             this.maxjumprange = maxjumprange;
             this.rebuy = rebuy;
-            this.hot = hot;
             this.paintjob = paintjob;
             this.hardpoints = hardpoints ?? [ ];
             this.compartments = compartments ?? [ ];
@@ -105,9 +101,6 @@ namespace EddiEvents
             var maxJumpRange = JsonParsing.getOptionalDecimal(data, "MaxJumpRange") ?? 0;
 
             var rebuy = JsonParsing.getLong(data, "Rebuy");
-
-            // If ship is 'hot', then modules are also 'hot'
-            var hot = JsonParsing.getOptionalBool(data, "Hot") ?? false;
 
             data.TryGetValue( "Modules", out var val );
             var modulesData = (List<object>)val;
@@ -207,7 +200,6 @@ namespace EddiEvents
                         }
                         else
                         {
-                            module.hot = hot;
                             module.enabled = enabled;
                             module.priority = priority;
                             module.health = health;
@@ -315,7 +307,6 @@ namespace EddiEvents
                         }
                         else
                         {
-                            module.hot = hot;
                             module.enabled = enabled;
                             module.priority = priority;
                             module.health = health;
@@ -335,7 +326,7 @@ namespace EddiEvents
                     }
                 }
             }
-            events.Add( new ShipLoadoutEvent( timestamp, ship, shipId, shipName, shipIdent, hullValue, modulesValue, hullHealth, unladenMass, maxJumpRange, rebuy, hot, compartments, hardpoints, paintjob ) { raw = line, fromLoad = fromLogLoad } );
+            events.Add( new ShipLoadoutEvent( timestamp, ship, shipId, shipName, shipIdent, hullValue, modulesValue, hullHealth, unladenMass, maxJumpRange, rebuy, compartments, hardpoints, paintjob ) { raw = line, fromLoad = fromLogLoad } );
             return true;
         }
     }

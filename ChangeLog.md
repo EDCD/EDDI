@@ -9,8 +9,10 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * Add support for the Rhino mining SRV.
     * `Criminal` government type added.
     * `Low Criminal`, `Medium Criminal`, and `High Criminal` system security levels added.
+    * `Interstellar Factors` station service replaced by `Record Cleaner`. 
     * Fixed EDDI failing to verbally announce new EDDI releases when EDDI starts up.
     * Fixed station services and landing pads lost after reloading saved data (#2860). (Thanks to @Cmdr Evolution)
+    * Modules and ships can no longer be `Hot`. 
     * `Mission` object definition revised.
       * Removed the `Claim` status for missions.
       * Added a separate `claimable` boolean that is set to true when EDDI has gathered evidence demonstrating that the mission is claimable.

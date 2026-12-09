@@ -58,7 +58,6 @@ namespace EddiEvents
 
             var slot = JsonParsing.getString(data, "Slot");
             var module = Module.FromEDName(JsonParsing.getString(data, "StoredItem"));
-            module.hot = JsonParsing.getBool( data, "Hot" );
             var engineerModifications = JsonParsing.getString(data, "EngineerModifications");
             module.modified = engineerModifications != null;
             module.engineerlevel = JsonParsing.getOptionalInt( data, "Level" ) ?? 0;

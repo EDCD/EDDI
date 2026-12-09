@@ -651,7 +651,6 @@ namespace EddiJournalMonitor
                                             slots.Add(slot);
 
                                             var module = Module.FromEDName(JsonParsing.getString(item, "Name"));
-                                            module.hot = JsonParsing.getBool(item, "Hot");
                                             var engineerModifications = JsonParsing.getString(item, "EngineerModifications");
                                             module.modified = engineerModifications != null;
                                             module.engineerlevel = JsonParsing.getOptionalInt(item, "Level") ?? 0;

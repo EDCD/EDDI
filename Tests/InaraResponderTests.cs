@@ -251,7 +251,6 @@ namespace Tests
                 price = 1000,
                 health = 100,
                 enabled = true,
-                hot = false,
                 priority = 1,
                 modified = false
             };
@@ -288,7 +287,6 @@ namespace Tests
             {
                 health = 100,
                 enabled = true,
-                hot = false,
                 price = 5000,
                 priority = 1,
                 modified = true,

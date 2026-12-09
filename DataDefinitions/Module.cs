@@ -60,9 +60,6 @@ namespace EddiDataDefinitions
         [PublicAPI( "the last reported health of the module, as a percentage" ), JsonProperty]
         public decimal health { get; set; } = 100M;
 
-        [PublicAPI( "whether the module is legally 'hot'" ), JsonProperty]
-        public bool hot { get; set; } // False = `clean', true = `hot`
-
         // Engineering modification properties
         [PublicAPI( "whether the module has been modified" ), JsonProperty]
         public bool modified { get; set; } // If the module has been modified

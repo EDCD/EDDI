@@ -48,7 +48,6 @@ namespace Tests
             Assert.AreEqual( 111211684, ship.modulesvalue );
             Assert.AreEqual( 6257742, ship.rebuy );
             Assert.AreEqual( 100, ship.health );
-            Assert.IsFalse( ship.hot );
             Assert.AreEqual( 530.8M, ship.unladenmass );
             Assert.AreEqual( 64, ship.cargocapacity );
             Assert.AreEqual( 2, ship.hardpoints.Count( h => h.module.edname == "Hpt_MultiCannon_Gimbal_Large" ) );
@@ -106,7 +105,6 @@ namespace Tests
             Assert.AreEqual( 0, ship.modulesvalue );
             Assert.AreEqual( 0, ship.rebuy );
             Assert.AreEqual( 100, ship.health );
-            Assert.IsFalse( ship.hot );
             Assert.AreEqual( 693.099976M, ship.unladenmass );
             Assert.AreEqual( 8, ship.cargocapacity );
             Assert.AreEqual( 4, ship.hardpoints.Count( h => h.module.edname == "Hpt_MultiCannon_Gimbal_Large" ) );
@@ -164,7 +162,6 @@ namespace Tests
             Assert.AreEqual( 0, ship.modulesvalue );
             Assert.AreEqual( 0, ship.rebuy );
             Assert.AreEqual( 100, ship.health );
-            Assert.IsFalse( ship.hot );
             Assert.AreEqual( 1773.599976M, ship.unladenmass );
             Assert.AreEqual( 1040, ship.cargocapacity );
             Assert.AreEqual( 4,
@@ -206,7 +203,6 @@ namespace Tests
             Assert.AreEqual( 28367848, ship.modulesvalue );
             Assert.AreEqual( 4329337, ship.rebuy );
             Assert.AreEqual( 100, ship.health );
-            Assert.IsFalse( ship.hot );
             Assert.AreEqual( 567.400024M, ship.unladenmass );
             Assert.AreEqual( 224, ship.cargocapacity );
             Assert.HasCount( 10, ship.compartments );

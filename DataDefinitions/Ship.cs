@@ -302,25 +302,6 @@ namespace EddiDataDefinitions
         }
         private string _raw;
         
-        /// <summary>
-        /// The wanted/hot status of this ship
-        /// </summary>
-        [Utilities.PublicAPI( "true if the ship is wanted" ), JsonIgnore]
-        public bool hot
-        {
-            get => _hot;
-            set
-            {
-                if (_hot != value)
-                {
-                    _hot = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private bool _hot;
-
         public Location StoredLocation
         {
             get => _storedLocation;
