@@ -39,19 +39,19 @@ namespace Tests
         }
 
         [TestMethod]
-        [DataRow("WC", 20634L, 21000L, 98.0)]
-        [DataRow("WN", 14710L, 14798L, 99.41)]
-        [DataRow("WNC", 14574L, 14644L, 99.52)]
-        [DataRow("WO", 46092L, 46092L, 100.0)]
-        [DataRow("O", 202274L, 292420L, 69.0)]
-        [DataRow("TTS", 74946L, 5871950L, 1.0)]
-        public void ZeroAgePercentileIncludesTheObservedZeroMass(string stellarClass, long zeroCount, long totalCount, double expectedPercent)
+        [DataRow("WC", 20634L, 21000L)]
+        [DataRow("WN", 14710L, 14798L)]
+        [DataRow("WNC", 14574L, 14644L)]
+        [DataRow("WO", 46092L, 46092L)]
+        [DataRow("O", 202274L, 292420L)]
+        [DataRow("TTS", 74946L, 5871950L)]
+        public void ZeroAgePercentileIncludesTheObservedZeroMass(string stellarClass, long zeroCount, long totalCount)
         {
             var body = new Body { stellarclass = stellarClass, age = 0 };
             var distribution = body.starClass.agedistribution;
             Assert.AreEqual((double)zeroCount / totalCount, distribution.CumulativeDistribution(0), 1e-11);
             Assert.AreEqual(0, distribution.CumulativeDistribution(Math.BitDecrement(0.0)));
-            Assert.AreEqual((decimal)expectedPercent, body.ageprobability);
+            Assert.AreEqual(100.0 * zeroCount / totalCount, (double)body.ageprobability.Value, 1e-8);
         }
 
         [TestMethod]

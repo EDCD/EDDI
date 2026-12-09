@@ -6,7 +6,7 @@ using Utilities;
 namespace Tests
 {
     [TestClass, TestCategory("UnitTests")]
-    public class InclinationNormalizationTests
+    public class ConstantConvertersTests
     {
         [TestMethod]
         [DataRow("359.600003", "-0.399997")]
@@ -37,6 +37,26 @@ namespace Tests
         public void MissingInclinationRemainsMissing()
         {
             Assert.IsNull(ConstantConverters.NormalizePlanetInclination(null));
+        }
+
+        [TestMethod]
+        public void PressureConversionUsesStandardAtmospheres()
+        {
+            Assert.AreEqual(1M, ConstantConverters.pascals2atm(101325M));
+            Assert.AreEqual(2M, ConstantConverters.pascals2atm(202650M));
+            Assert.AreEqual(0M, ConstantConverters.pascals2atm(0));
+            Assert.IsNull(ConstantConverters.pascals2atm(null));
+            // The game's reported Earth pressure is slightly below one standard atmosphere.
+            Assert.AreEqual(0.999078768813225, (double)ConstantConverters.pascals2atm(101231.65625M).Value, 1e-14);
+        }
+
+        [TestMethod]
+        public void RadianConversionPreservesNullAndSignedAngles()
+        {
+            Assert.IsNull(ConstantConverters.RadiansToDegrees(null));
+            Assert.AreEqual(0M, ConstantConverters.RadiansToDegrees(0));
+            Assert.AreEqual(180, (double)ConstantConverters.RadiansToDegrees((decimal)Math.PI).Value, 1e-10);
+            Assert.AreEqual(-90, (double)ConstantConverters.RadiansToDegrees((decimal)(-Math.PI / 2)).Value, 1e-10);
         }
     }
 }

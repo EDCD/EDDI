@@ -28,22 +28,7 @@ namespace Utilities
             return FirstWeight * ComponentCdf(First, x) + (1 - FirstWeight) * ComponentCdf(Second, x);
         }
 
-        private static double ComponentCdf(IUnivariateDistribution distribution, double x)
-        {
-            // Some MathNet positive-support CDFs throw below their minimum rather than
-            // returning zero. Respect support when evaluating a mixed discrete/continuous CDF.
-            if (distribution is IContinuousDistribution continuous)
-            {
-                if (x < continuous.Minimum) { return 0; }
-                if (x >= continuous.Maximum) { return 1; }
-            }
-            if (distribution is IDiscreteDistribution discrete)
-            {
-                if (x < discrete.Minimum) { return 0; }
-                if (x >= discrete.Maximum) { return 1; }
-            }
-            return distribution.CumulativeDistribution(x);
-        }
+        private static double ComponentCdf(IUnivariateDistribution distribution, double x) => Probability.CumulativeAt(distribution, x);
 
         public double Mean => FirstWeight * First.Mean + (1 - FirstWeight) * Second.Mean;
 

@@ -13,7 +13,13 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * Removed the `Claim` status for missions.
       * Added a separate `claimable` boolean that is set to true when EDDI has gathered evidence demonstrating that the mission is claimable.
       * Added `progress` and `progressKnown` fields to indicate the current progress of the mission and whether progress evidence is gatherable via EDDI's mission progress tracking.
-    * Updated star probability distributions.
+    * Updated star and planet probability distributions. 
+      * Probability variables remain percentages of comparable bodies with a recorded value this low or lower, including equal values. Existing orbital and rotational period probabilities continue to compare the reported numbers: -10 is lower than -2, although a ten-day cycle takes longer than a two-day cycle.
+      * Fixed legacy rounding that could turn valid probabilities below 1% into whole numbers (0 or 1), preventing low-probability reports or threshold checks from matching. Probabilities now retain their calculated precision, so custom scripts using zero checks, exact values, strict thresholds, or direct numeric output may behave differently. Use `defined(...)` to check availability; zero is a valid percentage.
+      * Added `ageupperprobability` and `eccentricityupperprobability`: percentages of comparable bodies with a value this high or higher, including equal values. For example, `ageupperprobability < 5` means fewer than 5% of stars of this class have a recorded age this old or older.
+      * Added `orbitaldurationprobability` and `rotationaldurationprobability` for cycles this short or shorter, ignoring direction. Periods of -10 days and 10 days both mean a ten-day cycle; the negative value describes retrograde motion.
+      * The new probabilities are also available directly on the corresponding scan and mapping events. Custom reports must adopt the new upper/duration properties and explicit availability checks to gain the age, eccentricity, and cycle-length reporting fixes; existing custom scripts are not rewritten automatically.
+      * Corrected axial-tilt unit conversion, stellar semi-major-axis/tilt distribution units, and planetary inclination normalization; refresh or rescan affected bodies before comparing old and new valuations.
     * Various bug fixes from telemetry.
   * Events
     * `Game mode changed` added, triggered when joining or leaving an Operation or CQC combat.
@@ -28,7 +34,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `SpeakAfter(triggerScript, timeoutMs, scriptIfTriggered, scriptIfTimedOut?, args?)` schedules a deferred script on completion or timeout (#2858). Calls using the previous argument order must be updated. (Thanks to @Cmdr Evolution)
     * Scripts
       * `Body atmosphere report` updated to provider better reporting of atmosphere composition percentages.
-      * `Body report` updated to fix a syntax error dealing with a body's rotation period. (#2863) (Thanks to @philippe015)
+      * `Body report` updated to fix a syntax error dealing with a body's rotation period (#2863) (Thanks to @philippe015), and to add optional reporting for orbital period, mass, radius, density, and temperature.
       * `Body report summary` updated to fix a syntax error dealing with a body's rotation period and with ring descriptions. (#2863) (Thanks to @philippe015)
       * `Book transport` default script added.
       * `Cancel transport` default script added.

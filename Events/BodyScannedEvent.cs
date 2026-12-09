@@ -47,31 +47,31 @@ namespace EddiEvents
         [PublicAPI("The mass of the body that has been scanned, relative to Earth's mass")]
         public decimal? earthmass => body?.earthmass;
 
-        [PublicAPI("The cumulative probability describing the body's mass, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with mass at or below this body's mass, including equal values. Null if undefined." )]
         public decimal? massprobability => body?.massprobability;
 
         [PublicAPI("The radius of the body that has been scanned, in kilometres")]
         public decimal? radius => body?.radius;
 
-        [PublicAPI("The cumulative probability describing the body's radius, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with radius at or below this body's radius, including equal values. Null if undefined." )]
         public decimal? radiusprobability => body?.radiusprobability;
 
         [PublicAPI("The surface gravity of the body that has been scanned, relative to Earth's gravity")]
         public decimal? gravity => body?.gravity;
 
-        [PublicAPI("The cumulative probability describing the body's gravity, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of planets of the same planet type with gravity at or below this body's gravity, including equal values. Undefined for stars or when the measurement or reference distribution is unavailable; zero is valid. Returned without deliberate rounding." )]
         public decimal? gravityprobability => body?.gravityprobability;
 
         [PublicAPI("The surface temperature of the body that has been scanned, in Kelvin (only available if DSS equipped)")]
         public decimal? temperature => body?.temperature;
 
-        [PublicAPI("The cumulative probability describing the body's temperature, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with temperature at or below this body's temperature, including equal values. Null if undefined." )]
         public decimal? tempprobability => body?.tempprobability;
 
-        [PublicAPI("The surface pressure of the body that has been scanned, in Earth atmospheres (only available if DSS equipped)")]
+        [PublicAPI("The surface pressure of the body that has been scanned, in standard atmospheres (atm) (only available if DSS equipped)")]
         public decimal? pressure => body?.pressure;
 
-        [PublicAPI("The cumulative probability describing the body's atmospheric pressure, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of planets of the same planet type with atmospheric pressure at or below this body's pressure, including equal values. Undefined for stars or when the measurement or reference distribution is unavailable; zero is valid. Returned without deliberate rounding." )]
         public decimal? pressureprobability => body?.pressureprobability;
 
         [PublicAPI("True if the body is tidally locked (only available if DSS equipped)")]
@@ -95,40 +95,49 @@ namespace EddiEvents
         [PublicAPI("The distance in LS from the main star")]
         public decimal? distance => body?.distance;
 
-        [PublicAPI("The number of days taken for a full orbit of the main star")]
+        [PublicAPI("The orbital period in Earth days. Negative values describe retrograde motion.")]
         public decimal? orbitalperiod => body?.orbitalperiod;
 
-        [PublicAPI("The cumulative probability describing the body's orbital period, relative to other bodies of the same planettype")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with an orbital period at or below this body's reported orbital period in Earth days, including equal values. Negative periods describe retrograde motion; -10 is treated as lower than -2, not as a shorter cycle. Use orbitaldurationprobability to compare cycle lengths in either direction. Null if undefined." )]
         public decimal? orbitalperiodprobability => body?.orbitalperiodprobability;
 
-        [PublicAPI("The number of days taken for a full rotation")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with an orbital cycle this short or shorter in Earth days, ignoring direction and including equal cycle lengths in either direction. Periods of -10 days and 10 days both mean a ten-day cycle. Null if undefined." )]
+        public decimal? orbitaldurationprobability => body?.orbitaldurationprobability;
+
+        [PublicAPI("The rotational period in Earth days. Negative values describe retrograde rotation.")]
         public decimal? rotationalperiod => body?.rotationalperiod;
 
-        [PublicAPI("The cumulative probability describing the body's rotational period, relative to other bodies of the same planettype")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with a rotational period at or below this body's reported rotational period in Earth days, including equal values. Negative periods describe retrograde rotation; -10 is treated as lower than -2, not as a shorter cycle. Use rotationaldurationprobability to compare cycle lengths in either direction. Null if undefined." )]
         public decimal? rotationalperiodprobability => body?.rotationalperiodprobability;
+
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with a rotational cycle this short or shorter in Earth days, ignoring direction and including equal cycle lengths in either direction. Periods of -10 days and 10 days both mean a ten-day cycle. Null if undefined." )]
+        public decimal? rotationaldurationprobability => body?.rotationaldurationprobability;
 
         [PublicAPI("The semi major axis of the body's orbit, in light seconds")]
         public decimal? semimajoraxis => body?.semimajoraxis;
 
-        [PublicAPI("The cumulative probability describing the body's semi-major axis, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with semi-major axis at or below this body's semi-major axis in light seconds, including equal values. Null if undefined." )]
         public decimal? semimajoraxisprobability => body?.semimajoraxisprobability;
 
         [PublicAPI("The orbital eccentricity of the body")]
         public decimal? eccentricity => body?.eccentricity;
 
-        [PublicAPI("The cumulative probability describing the body's orbital eccentricity, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital eccentricity at or below this body's eccentricity, including equal values. Null if undefined." )]
         public decimal? eccentricityprobability => body?.eccentricityprobability;
+
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital eccentricity at or above this body's eccentricity, including equal values. A smaller percentage means fewer comparable bodies are this eccentric or more eccentric. Null if undefined." )]
+        public decimal? eccentricityupperprobability => body?.eccentricityupperprobability;
 
         [PublicAPI("The orbital inclination of the body, in degrees")]
         public decimal? inclination => body?.inclination;
 
-        [PublicAPI("The cumulative probability describing the body's orbital inclination, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital inclination at or below this body's reported angle in degrees, including equal values. Negative angles are compared as reported: -10 degrees is lower than -2 degrees, even though it is farther from zero. Null if undefined." )]
         public decimal? inclinationprobability => body?.inclinationprobability;
 
         [PublicAPI("The argument of periapsis of the body, in degrees")]
         public decimal? periapsis => body?.periapsis;
 
-        [PublicAPI("The cumulative probability describing the body's argument of periapsis, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with argument of periapsis at or below this body's value in degrees, including equal values. This is an ordinary numerical comparison, not an angular distance comparison. Null if undefined." )]
         public decimal? periapsisprobability => body?.periapsisprobability;
 
         [PublicAPI("A list of the body's rings (as ring objects)")]
@@ -146,13 +155,13 @@ namespace EddiEvents
         [PublicAPI("Axial tilt for the body, in degrees (only available if DSS equipped)")]
         public decimal? tilt => body?.tilt;
 
-        [PublicAPI("The cumulative probability describing the body's orbital tilt, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with axial tilt at or below this body's reported angle in degrees, including equal values. Negative angles are compared as reported: -10 degrees is lower than -2 degrees, even though it is farther from zero. Null if undefined." )]
         public decimal? tiltprobability => body?.tiltprobability;
 
         [PublicAPI("The average density of the body, in kg per cubic meter")]
         public decimal? density => body?.density;
 
-        [PublicAPI("The cumulative probability describing the body's density, relative to other bodies of the same planet type")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with density at or below this body's density, including equal values. Null if undefined." )]
         public decimal? densityprobability => body?.densityprobability;
 
         [PublicAPI("The estimated value of the current scan")]

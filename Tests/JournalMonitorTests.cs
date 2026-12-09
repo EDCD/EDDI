@@ -5,8 +5,10 @@ using EddiEvents;
 using EddiJournalMonitor;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -265,10 +267,10 @@ namespace Tests
             Assert.IsTrue(theEvent.mainstar ?? false);
             // Stellar extras
             Assert.AreEqual("yellow-orange", theEvent.chromaticity);
-            Assert.AreEqual(99M, theEvent.massprobability);
-            Assert.AreEqual(98, theEvent.radiusprobability);
-            Assert.AreEqual(95, theEvent.tempprobability);
-            Assert.AreEqual(1, theEvent.ageprobability);
+            Assert.AreEqual(98.84314375401344, (double)theEvent.massprobability.Value, 1e-10);
+            Assert.AreEqual(98.47415199712324, (double)theEvent.radiusprobability.Value, 1e-10);
+            Assert.AreEqual(94.57019897301478, (double)theEvent.tempprobability.Value, 1e-10);
+            Assert.AreEqual(0.9090665382773349, (double)theEvent.ageprobability.Value, 1e-10);
             Assert.AreEqual(303.548, (double?)theEvent.estimatedhabzoneinner ?? 0, .01);
             Assert.AreEqual(604.861, (double?)theEvent.estimatedhabzoneouter ?? 0, .01);
             // Ring
@@ -314,14 +316,15 @@ namespace Tests
             Assert.IsInstanceOfType(theEvent.scanned, typeof(DateTime));
             Assert.HasCount( 1, theEvent.parents);
             // Stellar extras
-            Assert.AreEqual(85, theEvent.absolutemagnitudeprobability);
-            Assert.AreEqual(14, theEvent.densityprobability);
-            Assert.AreEqual(86, theEvent.eccentricityprobability);
-            Assert.AreEqual(1, theEvent.inclinationprobability);
-            Assert.AreEqual(52, theEvent.orbitalperiodprobability);
-            Assert.AreEqual(8, theEvent.periapsisprobability);
-            Assert.AreEqual(61, theEvent.rotationalperiodprobability);
-            Assert.AreEqual(100, theEvent.semimajoraxisprobability);
+            Assert.AreEqual(84.50875577996638, (double)theEvent.absolutemagnitudeprobability.Value, 1e-10);
+            Assert.AreEqual(13.995701836202931, (double)theEvent.densityprobability.Value, 1e-10);
+            Assert.AreEqual(86.49882268610449, (double)theEvent.eccentricityprobability.Value, 1e-10);
+            Assert.AreEqual(1.0744805408371643, (double)theEvent.inclinationprobability.Value, 1e-10);
+            // Legacy period percentages retain signed-value CDF semantics and full calculated precision.
+            Assert.AreEqual(51.92005028390323, (double)theEvent.orbitalperiodprobability.Value, 1e-10);
+            Assert.AreEqual(7.912149304977587, (double)theEvent.periapsisprobability.Value, 1e-10);
+            Assert.AreEqual(60.57723939484123, (double)theEvent.rotationalperiodprobability.Value, 1e-10);
+            Assert.AreEqual(73.63317106306056, (double)theEvent.semimajoraxisprobability.Value, 1e-10);
             Assert.IsNull(theEvent.tiltprobability);
         }
 
@@ -2829,6 +2832,50 @@ namespace Tests
             var @event = (ShipPurchasedEvent)events[0];
             Assert.AreEqual( "Imperial Eagle", @event.ship );
             Assert.AreEqual( 128132856, @event.marketId );
+        }
+        [TestMethod, DoNotParallelize]
+        [DataRow(false, "359.600003", "-0.399997")]
+        [DataRow(false, "535.499996", "175.499996")]
+        [DataRow(false, "180", "180")]
+        [DataRow(false, "-180", "-180")]
+        [DataRow(false, "-181", "179")]
+        [DataRow(false, "720", "0")]
+        [DataRow(false, null, null)]
+        [DataRow(true, "359.600003", "359.600003")]
+        [DataRow(true, null, null)]
+        public void JournalPlanetInclinationUsesSignedDegrees(bool star, string source, string expected)
+        {
+            var sample = JObject.Parse(star ? StarScannedEvent.SAMPLES[0] : BodyScannedEvent.SAMPLES[0]);
+            if (source == null) { sample.Remove("OrbitalInclination"); }
+            else { sample["OrbitalInclination"] = decimal.Parse(source, CultureInfo.InvariantCulture); }
+            sample["Periapsis"] = 359.6M;
+            var parsed = JournalMonitor.ParseJournalEntry(sample.ToString());
+            Assert.HasCount(1, parsed);
+            var inclination = parsed[0] is BodyScannedEvent body ? body.inclination : ((StarScannedEvent)parsed[0]).inclination;
+            if (expected == null) { Assert.IsNull(inclination); }
+            else { Assert.AreEqual(decimal.Parse(expected, CultureInfo.InvariantCulture), inclination); }
+            var periapsis = parsed[0] is BodyScannedEvent planet ? planet.periapsis : ((StarScannedEvent)parsed[0]).periapsis;
+            Assert.AreEqual(359.6M, periapsis);
+        }
+
+        [TestMethod, DoNotParallelize]
+        [DataRow(false, 1)]
+        [DataRow(false, -1)]
+        [DataRow(true, 1)]
+        [DataRow(true, -1)]
+        public void JournalTiltIsInDegreesForPlanetsAndStars(bool star, int sign)
+        {
+            var sample = JObject.Parse(star ? StarScannedEvent.SAMPLES[0] : BodyScannedEvent.SAMPLES[0]);
+            sample["AxialTilt"] = (decimal)(sign * Math.PI / 2);
+            var parsed = JournalMonitor.ParseJournalEntry(sample.ToString());
+            Assert.HasCount(1, parsed);
+            var tilt = parsed[0] is BodyScannedEvent body ? body.tilt : ((StarScannedEvent)parsed[0]).tilt;
+            Assert.IsNotNull(tilt);
+            Assert.AreEqual(sign * 90, (double)tilt.Value, 1e-10);
+            sample.Remove("AxialTilt");
+            parsed = JournalMonitor.ParseJournalEntry(sample.ToString());
+            tilt = parsed[0] is BodyScannedEvent missingBody ? missingBody.tilt : ((StarScannedEvent)parsed[0]).tilt;
+            Assert.IsNull(tilt);
         }
     }
 }

@@ -23,14 +23,17 @@ namespace EddiEvents
         [PublicAPI("The absolute (bolometric) magnitude of the star that has been scanned")]
         public decimal? absolutemagnitude => star?.absolutemagnitude;
 
-        [PublicAPI("The cumulative probability describing the star's age, relative to other stars of the same stellar class")]
+        [PublicAPI( "Estimated percentage (0–100) of stars of the same stellar class with absolute magnitude at or below this star's absolute magnitude, including equal values. Lower absolute magnitude means greater brightness. Null if undefined." )]
         public decimal? absolutemagnitudeprobability => star?.absolutemagnitudeprobability;
 
-        [PublicAPI("The age of the star that has been scanned, in millions of years")]
+        [PublicAPI("The recorded age of the star that has been scanned, in millions of years. Zero means less than one million years old.")]
         public long? age => star?.age;
 
-        [PublicAPI("The probablility of finding a star of this class with this age")]
+        [PublicAPI( "Estimated percentage (0–100) of stars of the same stellar class with recorded age at or below this star's age, including equal values. Age is recorded in millions of years; zero means less than one million years old. Null if undefined." )]
         public decimal? ageprobability => star?.ageprobability;
+
+        [PublicAPI( "Estimated percentage (0–100) of stars of the same stellar class with recorded age at or above this star's age, including equal values. A smaller percentage means fewer comparable stars are this old or older. Age is recorded in millions of years; zero means less than one million years old. Null if undefined." )]
+        public decimal? ageupperprobability => star?.ageupperprobability;
 
         [PublicAPI("Whether this star's scan data has already been registered with Universal Cartographics")]
         public bool? alreadydiscovered => star?.alreadydiscovered;
@@ -50,7 +53,7 @@ namespace EddiEvents
         [PublicAPI("The average density of the star, in kg per cubic meter")]
         public decimal? density => star?.density;
 
-        [PublicAPI("The cumulative probability describing the star's density, relative to other stars of the same stellarclass")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with density at or below this body's density, including equal values. Null if undefined." )]
         public decimal? densityprobability => star?.densityprobability;
 
         [PublicAPI("The distance in LS from the main star")]
@@ -59,8 +62,11 @@ namespace EddiEvents
         [PublicAPI("The orbital eccentricity of the star")]
         public decimal? eccentricity => star?.eccentricity;
 
-        [PublicAPI("The cumulative probability describing the star's orbital eccentricity, relative to other stars of the same stellar class")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital eccentricity at or below this body's eccentricity, including equal values. Null if undefined." )]
         public decimal? eccentricityprobability => star?.eccentricityprobability;
+
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital eccentricity at or above this body's eccentricity, including equal values. A smaller percentage means fewer comparable bodies are this eccentric or more eccentric. Null if undefined." )]
+        public decimal? eccentricityupperprobability => star?.eccentricityupperprobability;
 
         [PublicAPI("The estimated inner radius of the habitable zone of the scanned star, in light seconds, not considering other stars in the system")]
         public decimal? estimatedhabzoneinner => star?.estimatedhabzoneinner;
@@ -74,7 +80,7 @@ namespace EddiEvents
         [PublicAPI("The orbital inclination of the star, in degrees")]
         public decimal? inclination => star?.inclination;
 
-        [PublicAPI("The cumulative probability describing the star's orbital inclination, relative to other stars of the same stellar class")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital inclination at or below this body's reported angle in degrees, including equal values. Negative angles are compared as reported: -10 degrees is lower than -2 degrees, even though it is farther from zero. Null if undefined." )]
         public decimal? inclinationprobability => star?.inclinationprobability;
 
         [PublicAPI("The luminosity of the star that has been scanned")]
@@ -86,35 +92,41 @@ namespace EddiEvents
         [PublicAPI("True if the star is the main / primary star in the star system")]
         public bool? mainstar => star?.mainstar;
 
-        [PublicAPI("The probablility of finding a star of this class with this mass")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with mass at or below this body's mass, including equal values. Null if undefined." )]
         public decimal? massprobability => star?.massprobability;
 
-        [PublicAPI("The number of seconds taken for a full orbit of the main star")]
+        [PublicAPI("The orbital period in Earth days. Negative values describe retrograde motion.")]
         public decimal? orbitalperiod => star?.orbitalperiod;
 
-        [PublicAPI("The cumulative probability describing the star's orbital period about the main star, relative to other stars of the same stellar class")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with an orbital period at or below this body's reported orbital period in Earth days, including equal values. Negative periods describe retrograde motion; -10 is treated as lower than -2, not as a shorter cycle. Use orbitaldurationprobability to compare cycle lengths in either direction. Null if undefined." )]
         public decimal? orbitalperiodprobability => star?.orbitalperiodprobability;
+
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with an orbital cycle this short or shorter in Earth days, ignoring direction and including equal cycle lengths in either direction. Periods of -10 days and 10 days both mean a ten-day cycle. Null if undefined." )]
+        public decimal? orbitaldurationprobability => star?.orbitaldurationprobability;
 
         [PublicAPI("The argument of periapsis of the star, in degrees")]
         public decimal? periapsis => star?.periapsis;
 
-        [PublicAPI("The cumulative probability describing the stars's argument of periapsis, relative to other stars of the same stellar class")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with argument of periapsis at or below this body's value in degrees, including equal values. This is an ordinary numerical comparison, not an angular distance comparison. Null if undefined." )]
         public decimal? periapsisprobability => star?.periapsisprobability;
 
         [PublicAPI("The radius of the star that has been scanned, in kilometres")]
         public decimal? radius => star?.radius;
 
-        [PublicAPI("The probablility of finding a star of this class with this radius")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with radius at or below this body's radius, including equal values. Null if undefined." )]
         public decimal? radiusprobability => star?.radiusprobability;
 
         [PublicAPI("The star's rings")]
         public List<Ring> rings => star?.rings;
 
-        [PublicAPI("The number of seconds taken for a full rotation")]
+        [PublicAPI("The rotational period in Earth days. Negative values describe retrograde rotation.")]
         public decimal? rotationalperiod => star?.rotationalperiod;
 
-        [PublicAPI("The cumulative probability describing the stars's rotational period, relative to other stars of the same stellar class")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with a rotational period at or below this body's reported rotational period in Earth days, including equal values. Negative periods describe retrograde rotation; -10 is treated as lower than -2, not as a shorter cycle. Use rotationaldurationprobability to compare cycle lengths in either direction. Null if undefined." )]
         public decimal? rotationalperiodprobability => star?.rotationalperiodprobability;
+
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with a rotational cycle this short or shorter in Earth days, ignoring direction and including equal cycle lengths in either direction. Periods of -10 days and 10 days both mean a ten-day cycle. Null if undefined." )]
+        public decimal? rotationaldurationprobability => star?.rotationaldurationprobability;
 
         [PublicAPI("The type of scan event (AutoScan, Basic, Detailed, NavBeacon, NavBeaconDetail)")]
         public string scantype { get; private set; } = scantype; // One of AutoScan, Basic, Detailed, NavBeacon, NavBeaconDetail
@@ -126,7 +138,7 @@ namespace EddiEvents
         [PublicAPI("The semi major axis of the star's orbit, in light seconds")]
         public decimal? semimajoraxis => star?.semimajoraxis;
 
-        [PublicAPI("The cumulative probability describing the semi-major axis of the orbit of the star, relative to other stars of the same stellar class")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with semi-major axis at or below this body's semi-major axis in light seconds, including equal values. Null if undefined." )]
         public decimal? semimajoraxisprobability => star?.semimajoraxisprobability;
 
         [PublicAPI("The mass of the star that has been scanned, relative to Sol's mass")]
@@ -147,13 +159,13 @@ namespace EddiEvents
         [PublicAPI("The temperature of the star that has been scanned")]
         public decimal? temperature => star?.temperature;
 
-        [PublicAPI("The probablility of finding a star of this class with this temperature")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with temperature at or below this body's temperature, including equal values. Null if undefined." )]
         public decimal? tempprobability => star?.tempprobability;
 
         [PublicAPI("Axial tilt for the star, in degrees (only available if DSS equipped)")]
         public decimal? tilt => star?.tilt;
 
-        [PublicAPI("The cumulative probability describing the star's orbital tilt, relative to other stars of the same stellar class")]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with axial tilt at or below this body's reported angle in degrees, including equal values. Negative angles are compared as reported: -10 degrees is lower than -2 degrees, even though it is farther from zero. Null if undefined." )]
         public decimal? tiltprobability => star?.tiltprobability;
 
         // Deprecated, maintained for compatibility with user scripts

@@ -142,10 +142,10 @@ namespace EddiDataDefinitions
         [PublicAPI( "The orbital inclination of the body, in degrees" )]
         public decimal? inclination { get; set; }
 
-        [PublicAPI( "The orbital period of the body, in days" )]
+        [PublicAPI( "The orbital period in Earth days. Negative values describe retrograde motion." )]
         public decimal? orbitalperiod { get; set; }
 
-        [PublicAPI( "The rotational period of the body, in days" )]
+        [PublicAPI( "The rotational period in Earth days. Negative values describe retrograde rotation." )]
         public decimal? rotationalperiod { get; set; }
 
         [PublicAPI( "The semi-major axis of the body, in light seconds" )]
@@ -190,38 +190,47 @@ namespace EddiDataDefinitions
 
         // Additional calculated statistics
 
-        [PublicAPI( "the cumulative probability describing the body's mass, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with mass at or below this body's mass, including equal values. Null if undefined." ), JsonIgnore]
         public decimal? massprobability => Probability.CumulativeP(starClass == null ? planetClass.massdistribution : starClass.massdistribution, starClass == null ? earthmass : solarmass);
         
-        [PublicAPI( "the cumulative probability describing the body's radius, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with radius at or below this body's radius, including equal values. Null if undefined." ), JsonIgnore]
         public decimal? radiusprobability => Probability.CumulativeP(starClass == null ? planetClass.radiusdistribution : starClass.radiusdistribution, starClass == null ? radius : solarradius);
         
-        [PublicAPI( "the cumulative probability describing the body's temperature, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with temperature at or below this body's temperature, including equal values. Null if undefined." ), JsonIgnore]
         public decimal? tempprobability => Probability.CumulativeP(starClass == null ? planetClass.tempdistribution : starClass.tempdistribution, temperature);
         
-        [PublicAPI( "the cumulative probability describing the body's orbital period, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with an orbital period at or below this body's reported orbital period in Earth days, including equal values. Negative periods describe retrograde motion; -10 is treated as lower than -2, not as a shorter cycle. Use orbitaldurationprobability to compare cycle lengths in either direction. Null if undefined." ), JsonIgnore]
         public decimal? orbitalperiodprobability => Probability.CumulativeP(starClass == null ? planetClass.orbitalperioddistribution : starClass.orbitalperioddistribution, orbitalperiod);
+
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with an orbital cycle this short or shorter in Earth days, ignoring direction and including equal cycle lengths in either direction. Periods of -10 days and 10 days both mean a ten-day cycle. Null if undefined." ), JsonIgnore]
+        public decimal? orbitaldurationprobability => Probability.CumulativeAbsoluteP(starClass == null ? planetClass.orbitalperioddistribution : starClass.orbitalperioddistribution, orbitalperiod);
         
-        [PublicAPI( "the cumulative probability describing the body's semi-major axis, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with semi-major axis at or below this body's semi-major axis in light seconds, including equal values. Null if undefined." ), JsonIgnore]
         public decimal? semimajoraxisprobability => Probability.CumulativeP(starClass == null ? planetClass.semimajoraxisdistribution : starClass.semimajoraxisdistribution, semimajoraxis);
         
-        [PublicAPI( "the cumulative probability describing the body's orbital eccentricity, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital eccentricity at or below this body's eccentricity, including equal values. Null if undefined." ), JsonIgnore]
         public decimal? eccentricityprobability => Probability.CumulativeP(starClass == null ? planetClass.eccentricitydistribution : starClass.eccentricitydistribution, eccentricity);
         
-        [PublicAPI( "the cumulative probability describing the body's orbital inclination, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital inclination at or below this body's reported angle in degrees, including equal values. Negative angles are compared as reported: -10 degrees is lower than -2 degrees, even though it is farther from zero. Null if undefined." ), JsonIgnore]
         public decimal? inclinationprobability => Probability.CumulativeP(starClass == null ? planetClass.inclinationdistribution : starClass.inclinationdistribution, inclination);
         
-        [PublicAPI( "the cumulative probability describing the body's argument of periapsis, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with argument of periapsis at or below this body's value in degrees, including equal values. This is an ordinary numerical comparison, not an angular distance comparison. Null if undefined." ), JsonIgnore]
         public decimal? periapsisprobability => Probability.CumulativeP(starClass == null ? planetClass.periapsisdistribution : starClass.periapsisdistribution, periapsis);
         
-        [PublicAPI( "the cumulative probability describing the body's rotational period, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with a rotational period at or below this body's reported rotational period in Earth days, including equal values. Negative periods describe retrograde rotation; -10 is treated as lower than -2, not as a shorter cycle. Use rotationaldurationprobability to compare cycle lengths in either direction. Null if undefined." ), JsonIgnore]
         public decimal? rotationalperiodprobability => Probability.CumulativeP(starClass == null ? planetClass.rotationalperioddistribution : starClass.rotationalperioddistribution, rotationalperiod);
+
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with a rotational cycle this short or shorter in Earth days, ignoring direction and including equal cycle lengths in either direction. Periods of -10 days and 10 days both mean a ten-day cycle. Null if undefined." ), JsonIgnore]
+        public decimal? rotationaldurationprobability => Probability.CumulativeAbsoluteP(starClass == null ? planetClass.rotationalperioddistribution : starClass.rotationalperioddistribution, rotationalperiod);
         
-        [PublicAPI( "the cumulative probability describing the body's orbital tilt, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with axial tilt at or below this body's reported angle in degrees, including equal values. Negative angles are compared as reported: -10 degrees is lower than -2 degrees, even though it is farther from zero. Null if undefined." ), JsonIgnore]
         public decimal? tiltprobability => Probability.CumulativeP(starClass == null ? planetClass.tiltdistribution : starClass.tiltdistribution, tilt);
         
-        [PublicAPI( "the cumulative probability describing the body's density, relative to other bodies of the same planet type or stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with density at or below this body's density, including equal values. Null if undefined." ), JsonIgnore]
         public decimal? densityprobability => Probability.CumulativeP(starClass == null ? planetClass.densitydistribution : starClass.densitydistribution, density);
+
+        [PublicAPI( "Estimated percentage (0–100) of bodies of the same planet type or stellar class with orbital eccentricity at or above this body's eccentricity, including equal values. A smaller percentage means fewer comparable bodies are this eccentric or more eccentric. Null if undefined." ), JsonIgnore]
+        public decimal? eccentricityupperprobability => Probability.UpperTailP(starClass == null ? planetClass.eccentricitydistribution : starClass.eccentricitydistribution, eccentricity);
 
         // Star-specific items
 
@@ -248,6 +257,7 @@ namespace EddiDataDefinitions
         public decimal? absolutemagnitude { get; set; }
 
         /// <summary>Class information about the star</summary> 
+        [PublicAPI("The stellar class definition, including its estimated class frequency. Measurement probabilities compare this body with others of that stellar class.")]
         public StarClass starClass => StarClass.FromEDName(stellarclass);
 
         // Additional calculated star information
@@ -315,10 +325,13 @@ namespace EddiDataDefinitions
         }
 
         // Additional calculated star statistics
-        [PublicAPI( "the cumulative probability describing the star's age, relative to other stars of the same stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of stars of the same stellar class with recorded age at or below this star's age, including equal values. Age is recorded in millions of years; zero means less than one million years old. Null if undefined." ), JsonIgnore]
         public decimal? ageprobability => starClass == null ? null : Probability.CumulativeP(starClass.agedistribution, age);
 
-        [PublicAPI( "the cumulative probability describing the star's absolute magnitude, relative to other stars of the same stellar class." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of stars of the same stellar class with recorded age at or above this star's age, including equal values. A smaller percentage means fewer comparable stars are this old or older. Age is recorded in millions of years; zero means less than one million years old. Null if undefined." ), JsonIgnore]
+        public decimal? ageupperprobability => starClass == null ? null : Probability.UpperTailP(starClass.agedistribution, age);
+
+        [PublicAPI( "Estimated percentage (0–100) of stars of the same stellar class with absolute magnitude at or below this star's absolute magnitude, including equal values. Lower absolute magnitude means greater brightness. Null if undefined." ), JsonIgnore]
         public decimal? absolutemagnitudeprobability => starClass == null ? null : Probability.CumulativeP(starClass.absolutemagnitudedistribution, absolutemagnitude);
 
         private long estimateStarValue ()
@@ -394,7 +407,7 @@ namespace EddiDataDefinitions
         public string planettype => (planetClass ?? PlanetClass.None).localizedName;
 
         /// <summary>The planet type</summary>
-        [PublicAPI("The planet type definition.")]
+        [PublicAPI("The planet type definition, including its estimated class frequency. Measurement probabilities compare this body with others of that planet type.")]
         public PlanetClass planetClass { get; set; } = PlanetClass.None;
 
         [PublicAPI("The volcanism of the planet or moon, as an object"), JsonConverter(typeof(VolcanismConverter))]
@@ -460,10 +473,10 @@ namespace EddiDataDefinitions
         }
 
         // Additional calculated planet and moon statistics
-        [PublicAPI( "the cumulative probability describing the body's gravity, relative to other bodies of the same planet type." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of planets of the same planet type with gravity at or below this body's gravity, including equal values. Undefined for stars or when the measurement or reference distribution is unavailable; zero is valid. Returned without deliberate rounding." ), JsonIgnore]
         public decimal? gravityprobability => Probability.CumulativeP(starClass == null ? planetClass.gravitydistribution : null, gravity);
 
-        [PublicAPI( "the cumulative probability describing the body's atmospheric pressure, relative to other bodies of the same planet type." ), JsonIgnore]
+        [PublicAPI( "Estimated percentage (0–100) of planets of the same planet type with atmospheric pressure at or below this body's pressure, including equal values. Undefined for stars or when the measurement or reference distribution is unavailable; zero is valid. Returned without deliberate rounding." ), JsonIgnore]
         public decimal? pressureprobability => Probability.CumulativeP(starClass == null ? planetClass.pressuredistribution : null, pressure);
 
         [PublicAPI( "The duration of a solar day on the body, in Earth days" ), JsonIgnore]

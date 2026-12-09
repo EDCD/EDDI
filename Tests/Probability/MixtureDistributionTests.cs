@@ -54,7 +54,7 @@ namespace Tests
             }
             Assert.AreEqual(0, mixture.CumulativeDistribution(double.NegativeInfinity));
             Assert.AreEqual(1, mixture.CumulativeDistribution(double.PositiveInfinity));
-            Assert.AreEqual(50M, Probability.CumulativeP(mixture, (decimal)mixture.Median));
+            Assert.AreEqual(50.0, (double)Probability.CumulativeP(mixture, (decimal)mixture.Median).Value, 1e-10);
         }
 
         [TestMethod]

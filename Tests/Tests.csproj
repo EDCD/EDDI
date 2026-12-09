@@ -4,6 +4,8 @@
         <UseWPF>true</UseWPF>
     </PropertyGroup>
     <ItemGroup>
+        <EmbeddedResource Include="Probability\Fixtures\PlanetDistributionCdf.csv" LogicalName="Tests.PlanetDistributionCdf.csv" />
+        <EmbeddedResource Include="Probability\Fixtures\Reports\*.cottle" LogicalName="Tests.ProbabilityReports.%(Filename)%(Extension)" />
         <Reference Include="System.Speech" />
     </ItemGroup>
     <Choose>

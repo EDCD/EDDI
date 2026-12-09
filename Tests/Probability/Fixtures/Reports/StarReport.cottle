@@ -1,0 +1,456 @@
+{_ Preferences _}
+{set reportAge to 1}              {_ Set to 1 to report the star's age. _}
+{set reportRareStarClasses to 1}  {_ Set to 1 to report when rare star classes are found _}
+{set reportMass to 1}             {_ Set to 1 to report stars with abnormal mass _}
+{set reportRadius to 1}           {_ Set to 1 to report stars with abnormal radii _}
+{set reportRotation to 1}         {_ Set to 1 to report stars with abnormal rotational periods _}
+{set reportTemps to 1}            {_ Set to 1 to report stars with abnormal surface temperatures _}
+{set reportDensity to 1}          {_ Set to 1 to report notable densities (in kilograms per cubic meter) _}
+{set reportAbsMagnitude to 1}     {_ Set to 1 to report stars with abnormal absolute magnitude (lower is brighter) _}
+{set reportRingedStars to 1}      {_ Set to 1 to report when ringed stars are found _}
+{set reportChromaticity to 1}     {_ Set to 1 to report the star's colour. _}
+{set reportClass to 1}            {_ Set to 1 to report the stellar class. _}
+{set reportSubClass to 0}         {_ Set to 1 to report the stellar sub class (if reportClass is also 1) _}
+{set reportScanValue to 0}        {_ Set to 1 to report the scan value. _}
+{set reportHabZone to 0}          {_ Set to 1 to report habitable zone details for the primary star. _}
+{set mainSequenceFrequency to 4}  {_ Set to determine the frequency (1 chance in n) for describing applicable stars as "main sequence" _}
+
+{_ Format a period supplied in Earth days; direction is described separately. _}
+{declare formatPeriod(periodDays) as:
+    {if type(periodDays) != "number": {return ""}}
+    {declare magnitude as abs(periodDays)}
+    {if magnitude = 0: {return ""}}
+    {declare amount as magnitude}
+    {declare unit as "day"}
+    {if magnitude < 1 / 1440:
+        {set amount to magnitude * 86400}
+        {set unit to "second"}
+    |elif magnitude < 1 / 24:
+        {set amount to magnitude * 1440}
+        {set unit to "minute"}
+    |elif magnitude < 1:
+        {set amount to magnitude * 24}
+        {set unit to "hour"}
+    |elif magnitude >= 365.25:
+        {set amount to magnitude / 365.25}
+        {set unit to "year"}
+    }
+    {set amount to round(amount, 3)}
+    {_ Carry rounded boundary values into the next unit. _}
+    {if unit = "second" && amount >= 60:
+        {set amount to amount / 60}
+        {set unit to "minute"}
+    }
+    {if unit = "minute" && amount >= 60:
+        {set amount to amount / 60}
+        {set unit to "hour"}
+    }
+    {if unit = "hour" && amount >= 24:
+        {set amount to amount / 24}
+        {set unit to "day"}
+    }
+    {set amount to round(amount, 3)}
+    {if amount = 0: {return "less than 0.001 seconds"}}
+    {if amount != 1: {set unit to cat(unit, "s")}}
+    {return cat(Approximate(amount), " ", unit)}
+}
+
+{_ Fetch from context }
+{set reportbody to BodyDetails(state.eddi_context_star_id, state.eddi_context_system_address)}
+{if !reportbody: {set reportbody to BodyDetails(state.eddi_context_star_id)}}
+{if !reportbody && event: {set reportbody to event.star}}
+
+{if !reportbody.name || reportbody.name = "":
+
+    Which star are you {OneOf("asking about", "referencing")}?
+
+|else:
+
+    {_ Set up a list of notable star characteristics _}
+    {set notables to []}
+
+    {_ Set up various groups of stars _}
+    {set mainSequenceClasses to ["O", "B", "A", "F", "G", "K", "M"]}
+    {set mainsequence to ""}
+    {set fastBurningClasses to ["WC", "WN", "WO", "WNC", "W"]}
+    {set fastburning to 0}
+    {set browndwarves to ["L", "T", "Y"]}
+
+    {for starclass in mainSequenceClasses:
+        {if reportbody.stellarclass = starclass:
+            {set mainsequence to Occasionally(mainSequenceFrequency, "main sequence")}
+        }
+    }    
+    {for starclass in browndwarves:
+        {if reportbody.stellarclass = starclass:
+            {set browndwarf to 1}
+        }
+    }    
+    {for starclass in fastBurningClasses:
+        {if reportbody.stellarclass = starclass: 
+            {set fastburning to 1}
+        }
+    }
+
+    {_ Is this a rare class of star? _}
+    {if reportRareStarClasses:
+        {if reportbody.starClass.percentage < 0.01:
+            {set rarity to "Incredibly rare"}
+        |elif reportbody.starClass.percentage < 0.1:
+            {set rarity to "Very rare"}
+        |elif reportbody.starClass.percentage < 1.0:
+            {set rarity to "Rare"}
+        |elif reportbody.starClass.percentage < 5:
+            {set rarity to "Uncommon"}
+        }
+    }
+
+    {_ Is the star notable in some other way? _}
+
+    {if reportAge && defined(reportbody.age) && reportbody.age >= 0:
+        {_ Both age tails include ties. Zero is the recorded age group below one million years. _}
+        {set ageDescription to ""}
+        {if defined(reportbody.ageprobability):
+            {if reportbody.ageprobability < 0.01:
+                {set ageDescription to "incredibly young"}
+            |elif reportbody.ageprobability < 0.1:
+                {set ageDescription to "extremely young"}
+            |elif reportbody.ageprobability < 5:
+                {set ageDescription to "unusually young"}
+            }
+        }
+        {if !ageDescription && reportbody.age > 0 && defined(reportbody.ageupperprobability):
+            {if reportbody.ageupperprobability < 0.01:
+                {set ageDescription to "incredibly old"}
+            |elif reportbody.ageupperprobability < 0.1:
+                {set ageDescription to "extremely old"}
+            |elif reportbody.ageupperprobability < 5:
+                {set ageDescription to "unusually old"}
+            }
+        }
+        {if ageDescription:
+            {if reportbody.age = 0:
+                {set ageText to "less than one million years"}
+            |else:
+                {set ageText to cat(Approximate(reportbody.age * 1000000), " years")}
+            }
+            {set notables to cat(notables, [cat("an ", ageDescription, " age for its stellar class, at ", ageText)])}
+        }
+    }
+
+    {if reportMass && defined(reportbody.massprobability):
+        {if reportbody.massprobability < 0.01:
+            {set notables to cat(notables, [cat("an incredibly low solar mass of ", Approximate(reportbody.solarmass), " times Sol's")])}
+        |elif reportbody.massprobability < 0.1:
+            {set notables to cat(notables, [cat("an extremely low solar mass of ", Approximate(reportbody.solarmass), " times Sol's")])}
+        |elif reportbody.massprobability < 1:
+            {set notables to cat(notables, [cat("an unusually low solar mass of ", Approximate(reportbody.solarmass), " times Sol's")])}
+        |elif reportbody.massprobability > 99.99:
+            {set notables to cat(notables, [cat("an incredibly high solar mass of ", Approximate(reportbody.solarmass), " times Sol's")])}
+        |elif reportbody.massprobability > 99.9:
+            {set notables to cat(notables, [cat("an extremely high solar mass of ", Approximate(reportbody.solarmass), " times Sol's")])}
+        |elif reportbody.massprobability > 99:
+            {set notables to cat(notables, [cat("an unusually high solar mass of ", Approximate(reportbody.solarmass), " times Sol's")])}
+        }
+    }
+
+    {if reportRadius && defined(reportbody.radiusprobability):
+        {if reportbody.radiusprobability < 0.01:
+            {set notables to cat(notables, [cat("an incredibly low radius at ", Approximate(reportbody.solarradius), " times Sol's")])}
+        |elif reportbody.radiusprobability < 0.1:
+            {set notables to cat(notables, [cat("an extremely low solar radius at ", Approximate(reportbody.solarradius), " times Sol's")])}
+        |elif reportbody.radiusprobability < 5:
+            {set notables to cat(notables, [cat("an unusually low solar radius at ", Approximate(reportbody.solarradius), " times Sol's")])}
+        |elif reportbody.radiusprobability > 99.99:
+            {set notables to cat(notables, [cat("an incredibly high solar radius at ", Approximate(reportbody.solarradius), " times Sol's")])}
+        |elif reportbody.radiusprobability > 99.9:
+            {set notables to cat(notables, [cat("an extremely high solar radius at ", Approximate(reportbody.solarradius), " times Sol's")])}
+        |elif reportbody.radiusprobability > 95:
+            {set notables to cat(notables, [cat("an unusually high solar radius at ", Approximate(reportbody.solarradius), " times Sol's")])}
+        }
+    }
+
+    {if reportRotation && defined(reportbody.rotationaldurationprobability) && defined(reportbody.rotationalperiod) && reportbody.rotationalperiod != 0:
+    
+        {if reportbody.rotationaldurationprobability < 0.1:
+            {set notables to cat(notables, [cat("an incredibly ", OneOf("rapid", "high"), " rate of rotation at ", formatPeriod(reportbody.rotationalperiod), " ", Occasionally(2, "per revolution"))])}
+        |elif reportbody.rotationaldurationprobability < 1:
+            {set notables to cat(notables, [cat("an extremely ", OneOf("rapid", "high"), " rate of rotation at ", formatPeriod(reportbody.rotationalperiod), " ", Occasionally(2, "per revolution"))])}
+        |elif reportbody.rotationaldurationprobability < 3:
+            {set notables to cat(notables, [cat("an unusually ", OneOf("rapid", "high"), " rate of rotation at ", formatPeriod(reportbody.rotationalperiod), " ", Occasionally(2, "per revolution"))])}
+        |elif reportbody.rotationaldurationprobability < 5:
+            {set notables to cat(notables, [cat("a high rate of rotation at ", formatPeriod(reportbody.rotationalperiod), " ", Occasionally(2, " per revolution"))])}
+        |elif reportbody.rotationaldurationprobability > 99.9:
+            {set notables to cat(notables, [cat("an incredibly slow rate of rotation at ", formatPeriod(reportbody.rotationalperiod), " ", Occasionally(2, "per revolution"))])}
+        |elif reportbody.rotationaldurationprobability > 99:
+            {set notables to cat(notables, [cat("an extremely slow rate of rotation at ", formatPeriod(reportbody.rotationalperiod), " ", Occasionally(2, "per revolution"))])}
+        |elif reportbody.rotationaldurationprobability > 97:
+            {set notables to cat(notables, [cat("an unusually slow rate of rotation at ", formatPeriod(reportbody.rotationalperiod), " ", Occasionally(2, "per revolution"))])}
+        |elif reportbody.rotationaldurationprobability > 95:
+            {set notables to cat(notables, [cat("a slow rate of rotation at ", formatPeriod(reportbody.rotationalperiod), " ", Occasionally(2, "per revolution"))])}
+        }
+    }
+
+    {if reportTemps && defined(reportbody.tempprobability):
+        {if reportbody.tempprobability < 0.01:
+            {set notables to cat(notables, [cat("an incredibly low surface temperature of ", Approximate(reportbody.temperature), " Kelvin")])}
+        |elif reportbody.tempprobability < 0.1:
+            {set notables to cat(notables, [cat("an extremely low surface temperature of ", Approximate(reportbody.temperature), " Kelvin")])}
+        |elif reportbody.tempprobability < 1:
+            {set notables to cat(notables, [cat("an unusually low surface temperature")])}
+        |elif reportbody.tempprobability < 5:
+            {set notables to cat(notables, [cat("lower than average surface temperature")])}
+        |elif reportbody.tempprobability > 99.99:
+            {set notables to cat(notables, [cat("an incredibly high surface temperature of ", Approximate(reportbody.temperature), " Kelvin")])}
+        |elif reportbody.tempprobability > 99.9:
+            {set notables to cat(notables, [cat("an extremely high surface temperature of ", Approximate(reportbody.temperature), " Kelvin")])}
+        |elif reportbody.tempprobability > 99:
+            {set notables to cat(notables, [cat("an unusually high surface temperature")])}
+        |elif reportbody.tempprobability > 95:
+            {set notables to cat(notables, [cat("higher than average surface temperature")])}
+        }
+    }
+
+    {if reportDensity && defined(reportbody.densityprobability):
+        {if reportbody.densityprobability < 0.01:
+            {set notables to cat(notables, [cat("an incredibly low average density of ", Approximate(reportbody.density), " kilograms per cubic meter")])}
+        |elif reportbody.densityprobability < 0.1:
+            {set notables to cat(notables, [cat("an extremely low average density of ", Approximate(reportbody.density), " kilograms per cubic meter")])}
+        |elif reportbody.densityprobability < 1:
+            {set notables to cat(notables, [cat("an unusually low average density")])}
+        |elif reportbody.densityprobability < 5:
+            {set notables to cat(notables, [cat("lower than average density")])}
+        |elif reportbody.densityprobability > 99.99:
+            {set notables to cat(notables, [cat("an incredibly high average density of ", Approximate(reportbody.density), " kilograms per cubic meter")])}
+        |elif reportbody.densityprobability > 99.9:
+            {set notables to cat(notables, [cat("an extremely high average density of ", Approximate(reportbody.density), " kilograms per cubic meter")])}
+        |elif reportbody.densityprobability > 99:
+            {set notables to cat(notables, [cat("an unusually high average density")])}
+        |elif reportbody.densityprobability > 95:
+            {set notables to cat(notables, [cat("higher than average density")])}
+        }
+    }
+
+    {if reportAbsMagnitude && defined(reportbody.absolutemagnitudeprobability):
+        {if reportbody.absolutemagnitudeprobability < 0.01:
+            {set notables to cat(notables, [cat(OneOf("incredible brilliance", "incredible luminosity"))])}
+        |elif reportbody.absolutemagnitudeprobability < 0.1:
+            {set notables to cat(notables, [cat(OneOf("extreme brilliance", "extremely high luminosity"))])}
+        |elif reportbody.absolutemagnitudeprobability < 1:
+            {set notables to cat(notables, [cat(OneOf("unusually high brilliance", "unusually high luminosity"))])}
+        |elif reportbody.absolutemagnitudeprobability < 5:
+            {set notables to cat(notables, [cat(OneOf("high brilliance", "high luminosity"))])}
+        }
+    }
+
+    {_ Is the star ringed? _}
+    {if reportRingedStars:
+        {if reportbody.rings:
+            {set ringcompositions to []}
+            {set cur to 0}
+            {for ring in reportbody.rings:
+                {if find(ring.name, "Ring") > -1:
+                    {if find(ringcompositions, ring.composition) = -1:
+                        {set ringcompositions to cat(ringcompositions, [cat(ring.composition)])}
+                    }
+                }
+                {set cur to cur + 1}
+            }
+            {set cur to 0}
+            {set length to len(ringcompositions) - 1}
+            {while cur < len(ringcompositions):
+                {set ringsdescription to cat(ringsdescription, ringcompositions[cur])}
+                {set cur to cur + 1}
+                {if cur = length: 
+                    {set ringsdescription to cat(ringsdescription, " and ")}
+                |elif cur < length:
+                    {set ringsdescription to cat(ringsdescription, ", ")}
+                }
+            }
+            {if ringsdescription:
+                {if len(ringcompositions) = 1:
+                    {if StartsWithVowel(reportbody.reserves): 
+                        {set a to "an "} 
+                    |else: 
+                        {set a to "a "}
+                    }
+                    {set rings to "ring"}
+                |else:
+                    {set rings to "rings"} 
+                }
+                {if reportbody.reserveLevel.invariantName != "None": 
+                    {set reserves to reportbody.reserves}
+                }
+                {set notables to cat(notables, [cat(a, " ", reserves, " ", ringsdescription, " ", rings)])}
+            }
+        }
+    }
+
+    {_ Report notable stars _}
+
+    {if len(notables) > 0:
+
+        {_ Setup descriptions for our star _}
+
+        {if find(["L", "T", "Y"], reportbody.stellarclass) > -1:
+            {set shortdescription to "brown dwarf"}
+        |elif reportbody.stellarclass = "TTS":
+            {set class to ""}  
+            {set shortdescription to "T tauri star"}
+            {set desc2 to Occasionally(2, "in the process of gravitational contraction")}
+        |elif reportbody.stellarclass = "AEBE":
+            {set age to "Very young"}
+            {set shortdescription to "proto-star"}
+            {set desc2 to Occasionally(2, "yet to enter main sequence {Occasionally(2, 'but on the way to becoming an A or B class star')}")}
+        |elif reportbody.stellarclass = "WC":
+            {set desc1 to "carbon rich"}
+            {set shortdescription to "Wolf-Rayet star"}
+            {set desc2 to Occasionally(2, ", shedding considerable mass and exposing ionised carbon at its core, ")}
+        |elif reportbody.stellarclass = "WN":
+            {set desc1 to "helium and nitrogen rich"}
+            {set shortdescription to "Wolf-Rayet star"}
+            {set desc2 to Occasionally(2, ", shedding considerable mass and exposing ionised helium and nitrogen at its core, ")}
+        |elif reportbody.stellarclass = "WO":
+            {set desc1 to "oxygen rich"}
+            {set shortdescription to "Wolf-Rayet star"}
+            {set desc2 to Occasionally(2, ", shedding considerable mass and exposing ionised oxygen at its core, ")}
+        |elif reportbody.stellarclass = "WNC":
+            {set shortdescription to "Wolf-Rayet star"}
+            {set desc2 to Occasionally(2, ", shedding considerable mass and exposing ionised nitrogen, carbon, oxygen, and helium at its core, ")}
+        |elif reportbody.stellarclass = "W":
+            {set shortdescription to "Wolf-Rayet star"} 
+            {set desc2 to Occasionally(2, ", shedding considerable mass and exposing heavier elements at its core, ")}
+        |elif reportbody.stellarclass = "CS":
+            {set shortdescription to "carbon star"}
+        |elif find(["C", "CN", "CH", "CHd"], reportbody.stellarclass) > -1:
+            {set age to Occasionally(2, "late-sequence")} 
+            {set shortdescription to "carbon-rich star"}
+        |elif reportbody.stellarclass = "CJ":
+            {set age to Occasionally(2, "late-sequence")} 
+            {set shortdescription to "carbon star"}
+            {set desc2 to Occasionally(2, "with high levels of carbon 13 in its atmosphere")}
+        |elif find(["MS", "S"], reportbody.stellarclass) > -1:
+            {set age to Occasionally(2, "late-sequence")} 
+            {set shortdescription to "star"}
+            {set desc2 to Occasionally(4, "that was once an M class star and is on the way to becoming a carbon star")}
+        |elif reportbody.stellarclass = "DA":
+            {set shortdescription to "white dwarf"}
+            {set desc2 to Occasionally(4, "with a hydrogen-rich atmosphere")}
+        |elif reportbody.stellarclass = "DAB":
+            {set shortdescription to "white dwarf"}
+            {set desc2 to Occasionally(4, "with an atmosphere rich in hydrogen and helium")}
+        |elif slice(reportbody.stellarclass, 0, 1) = "D":
+            {set shortdescription to "white dwarf"}
+        |elif slice(reportbody.stellarclass, 0, 1) = "N":
+            {set shortdescription to "neutron star"}
+            {set desc2 to Occasionally(4, "that has a dangerously high-density core")}
+        |elif reportbody.stellarclass = "H":
+            {set shortdescription to "black hole"}
+        |elif reportbody.stellarclass = "X":
+            {set shortdescription to "Exotic stellar entity"}
+        |elif reportbody.stellarclass = "A_BlueWhiteSuperGiant":
+            {set class to SpellOut('A')} 
+            {set shortdescription to "blue-white super-giant"}
+            {set desc2 to Occasionally(4, "that is expanding towards being a red super-giant")}
+        |elif reportbody.stellarclass = "F_WhiteSuperGiant":
+            {set class to SpellOut('F')} 
+            {set shortdescription to "yellow-white super-giant"}
+            {set desc2 to Occasionally(4, "that is expanding towards being a red super-giant")}
+        |elif reportbody.stellarclass = "M_RedSuperGiant":
+            {set class to SpellOut('M')} 
+            {set shortdescription to "red super-giant"}
+            {set desc2 to Occasionally(4, "in its helium burning phase")}
+        |elif reportbody.stellarclass = "M_RedGiant":
+            {set class to SpellOut('M')} 
+            {set shortdescription to "red giant"}
+            {set desc2 to Occasionally(4, "that is expanding towards being a red super-giant")}
+        |elif reportbody.stellarclass = "K_OrangeGiant":
+            {set class to SpellOut('K')} 
+            {set shortdescription to "orange giant"}
+            {set desc2 to Occasionally(4, "that is expanding as it heads towards the end of its life")}
+        |elif reportbody.stellarclass = "RoguePlanet":
+            {set class to ""}  
+            {set shortdescription to "Rogue planet"}
+        |elif reportbody.stellarclass = "Nebula":
+            {set class to ""}  
+            {set shortdescription to "Nebula"}
+        |elif reportbody.stellarclass = "StellarRemnantNebula":
+            {set class to ""}  
+            {set shortdescription to "Nebula remnant"}
+        }
+
+        {if !shortdescription:
+            {set shortdescription to "star"}
+        }
+        {set description to shortdescription}
+        {if desc1: 
+            {set description to cat(desc1, " ", description)}
+        }
+        {if desc2: 
+            {set description to cat(description, " ", desc2)}
+        }
+
+        {_ Set additional common elements _}
+
+        {if !class:
+            {set class to SpellOut(reportbody.stellarclass)}
+        }
+
+        {_ Begin speaking _}
+
+        {if len(notables) > 0:
+            {if reportbody.shortname != reportbody.systemname:
+                {if fastburning = 1: {Occasionally(2, "fast burning")}}
+                {mainsequence}
+                {shortdescription}
+                {PronounceForContext(reportbody.shortname, "body")} is
+            |else:
+                This
+                {if fastburning = 1: {Occasionally(2, "fast burning")}}
+                {mainsequence}
+                {shortdescription} is
+            }
+
+            {if rarity:
+                {rarity}{if reportbody.chromaticity: ", "} and
+            }
+
+            {if len(notables) = 1:
+                notable,
+            |elif len(notables) = 2:
+                {OneOf('interesting,', 'notable', 'remarkable')}
+            |elif len(notables) = 3:
+                {OneOf('exceptional,', 'remarkable,')}
+            |elif len(notables) = 4:
+                {OneOf('extraordinary,')}
+            |elif len(notables) >= 5:
+                {OneOf('one of a kind,', 'unique,')}
+            }
+
+            {if reportClass = 1 && class && len(class) > 0: 
+                {set class to cat("class", " ", class)}
+                {if reportSubClass && reportbody.stellarsubclass:
+                    {set class to cat(class, " ", reportbody.stellarsubclass)}
+                }
+            }
+            {Occasionally(3, "relative to similar {class} {shortdescription}s,")}
+
+            {if len(notables) > 0:
+                with {List(notables)}.
+            }
+
+            {if reportbody.chromaticity && reportChromaticity = 1:
+                As you can see, it emits 
+                {if StartsWithVowel(reportbody.chromaticity): an |else: a } 
+                {reportbody.chromaticity} light. 
+            }
+        }
+    |elif reportbody.stellarclass = "SuperMassiveBlackHole":
+        {PronounceForContext("Sagittarius A*")}. The super massive black hole at the heart of the Milky Way, with mass equivalent to 4.3 million Suns compressed into an area smaller than the orbit of Mercury.
+        {Pause(2000)} Take a moment, Commander. You have reached the very center of the galaxy.         
+    }   
+
+    {if reportScanValue: {InvokeScript("Report last scan value")} }
+
+    {if reportHabZone && event.mainstar: {InvokeScript("Star habitable zone")} }
+}
