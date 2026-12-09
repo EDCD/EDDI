@@ -564,7 +564,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'commodity')}\r\n{SetState('eddi_context_last_action', 'collect')}\r\n{SetState('eddi_context_cargo_name', event.commodity)}\r\n\r\n{event.commodity} now on board.",
+      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'commodity')}\r\n{SetState('eddi_context_last_action', 'collect')}\r\n{SetState('eddi_context_cargo_name', event.commodity)}\r\n\r\n{event.commodity} now on board.\r\n\r\n{if event.commodityDefinition.corrosive:\r\n    {InvokeScript(\"Corrosive cargo check\")}\r\n}",
       "default": true,
       "name": "Commodity collected",
       "description": "Triggered when you pick up a commodity in your ship or SRV"
@@ -591,7 +591,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'commodity')}\r\n{SetState('eddi_context_last_action', 'purchase')}\r\n{SetState('eddi_context_commodity_name', event.commodity)}\r\n{SetState('eddi_context_commodity_amount', event.amount)}\r\n\r\n{if event.amount = 1:\r\n   You have just purchased one tonne of {event.commodity} for {Approximate(event.price)} credits.\r\n|elif event.amount > 1:\r\n    You have just purchased {event.amount} tonnes of {event.commodity}\r\n    {OneOf(\r\n        'at {Approximate(event.price)} credits per tonne.  Total cost is',\r\n        'for'\r\n    )}\r\n    {Approximate(event.amount * event.price)} credits.\r\n}",
+      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'commodity')}\r\n{SetState('eddi_context_last_action', 'purchase')}\r\n{SetState('eddi_context_commodity_name', event.commodity)}\r\n{SetState('eddi_context_commodity_amount', event.amount)}\r\n\r\n{if event.amount = 1:\r\n   You have just purchased one tonne of {event.commodity} for {Approximate(event.price)} credits.\r\n|elif event.amount > 1:\r\n    You have just purchased {event.amount} tonnes of {event.commodity}\r\n    {OneOf(\r\n        'at {Approximate(event.price)} credits per tonne.  Total cost is',\r\n        'for'\r\n    )}\r\n    {Approximate(event.amount * event.price)} credits.\r\n}\r\n\r\n{if event.commodityDefinition.corrosive:\r\n    {InvokeScript(\"Corrosive cargo check\")}\r\n}",
       "default": true,
       "name": "Commodity purchased",
       "description": "Triggered when you buy a commodity from the markets"
@@ -2503,7 +2503,7 @@
       "enabled": true,
       "priority": null,
       "responder": false,
-      "script": "Nothing of interest here.",
+      "script": "{_ A compact report of the selected station, or the current station. _}\r\n{if state.eddi_context_station_name:\r\n    {set reportStation to StationDetails(state.eddi_context_station_name)}\r\n|else:\r\n    {set reportStation to station}\r\n}\r\n{if reportStation.name:\r\n    {PronounceForContext(reportStation.name, \"station\")}.\r\n    {if reportStation.Model.invariantName && reportStation.Model.invariantName != \"None\":\r\n        Station type: {reportStation.Model.localizedName}.\r\n    }\r\n    {if reportStation.landingPads.Large > 0:\r\n        Large landing pads available.\r\n    |elif reportStation.landingPads.Medium > 0:\r\n        Landing pads accommodate ships up to medium size.\r\n    |elif reportStation.landingPads.Small > 0:\r\n        Small landing pads only.\r\n    }\r\n    {set economies to []}\r\n    {for share in reportStation.economyShares:\r\n        {if share.economy.invariantName && share.economy.invariantName != \"None\":\r\n            {if find(economies, share.economy.localizedName) = -1:\r\n                {set economies to cat(economies, [share.economy.localizedName])}\r\n            }\r\n        }\r\n    }\r\n    {if len(economies) > 0:\r\n        {if len(economies) = 1: {set economyLabel to \"Economy\"}\r\n        |else: {set economyLabel to \"Economies\"}}\r\n        {economyLabel}: {List(economies)}.\r\n    }\r\n    {set services to []}\r\n    {if reportStation.hasrefuel: {set services to cat(services, [\"refuelling\"])}}\r\n    {if reportStation.hasrearm: {set services to cat(services, [\"rearming\"])}}\r\n    {if reportStation.hasrepair: {set services to cat(services, [\"repairs\"])}}\r\n    {if reportStation.hasoutfitting: {set services to cat(services, [\"outfitting\"])}}\r\n    {if reportStation.hasshipyard: {set services to cat(services, [\"a shipyard\"])}}\r\n    {if reportStation.hasmarket: {set services to cat(services, [\"a commodities market\"])}}\r\n    {if len(services) > 0:\r\n        Available services include {List(services)}.\r\n    }\r\n|else:\r\n    I'm not sure which station you are asking about.\r\n}",
       "default": true,
       "name": "Station report",
       "description": "Function to report on the details of the current station"
@@ -2683,7 +2683,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": "{OneOf(\"Full control re-established\", \"Docking clamps free\", \"Disengaged from local networks\")}.\r\n\r\n{set limpetcheck to InvokeScript(\"Limpet check\")}\r\n{if limpetcheck:\r\n    {Pause(5000)}\r\n    {limpetcheck}\r\n}\r\n\r\n{set next_system to RouteDetails(\"update\")}",
+      "script": "{OneOf(\"Full control re-established\", \"Docking clamps free\", \"Disengaged from local networks\")}.\r\n\r\n{InvokeScript(\"Corrosive cargo check\")}\r\n\r\n{set limpetcheck to InvokeScript(\"Limpet check\")}\r\n{if limpetcheck:\r\n    {Pause(5000)}\r\n    {limpetcheck}\r\n}\r\n\r\n{set next_system to RouteDetails(\"update\")}",
       "default": true,
       "name": "Undocked",
       "description": "Triggered when your ship undocks from a station or outpost"
