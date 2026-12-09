@@ -78,17 +78,17 @@ namespace Tests
         [TestMethod]
         public void TestGovernmentKnownName()
         {
-            var govt = Government.FromName("Anarchy");
-            Assert.AreEqual("Anarchy", govt.basename);
-            Assert.AreEqual("Anarchy", govt.invariantName);
+            var govt = Government.FromName("Criminal");
+            Assert.AreEqual( "Anarchy", govt.basename);
+            Assert.AreEqual( "Criminal", govt.invariantName);
         }
 
         [TestMethod]
         public void TestGovernmentKnownEDName()
         {
             var govt = Government.FromEDName("$government_Anarchy");
-            Assert.AreEqual("Anarchy", govt?.basename);
-            Assert.AreEqual("Anarchy", govt?.invariantName);
+            Assert.AreEqual( "Anarchy", govt?.basename);
+            Assert.AreEqual( "Criminal", govt?.invariantName);
         }
 
         [TestMethod]

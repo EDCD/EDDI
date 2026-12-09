@@ -13,7 +13,7 @@ namespace EddiDataDefinitions
             missingEDNameHandler = (edname) => new Government(edname);
 
             None = new Government("None");
-            Anarchy = new Government("Anarchy");
+            Anarchy = new Government("Anarchy"); // Criminal
             Carrier = new Government( "Carrier" );
             Colony = new Government("Colony");
             Communism = new Government("Communism");
