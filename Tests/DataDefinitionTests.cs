@@ -344,15 +344,15 @@ namespace Tests
         }
 
         [TestMethod]
-        public void StationServiceISFTest()
+        public void StationServiceRecordCleanerTest()
         {
-            var journal = StationService.FromEDName("Facilitator");
-            var edsm = StationService.FromName("Interstellar Factors Contact");
+            var journal = StationService.FromEDName("UnderworldContact");
+            var invariant = StationService.FromName("Record Cleaner");
 
-            Assert.AreEqual("Facilitator", edsm.edname);
-            Assert.AreEqual("Interstellar Factors Contact", journal.invariantName);
-            Assert.AreEqual(journal.edname, edsm.edname);
-            Assert.AreEqual(journal.invariantName, edsm.invariantName);
+            Assert.AreEqual( "UnderworldContact", invariant.edname);
+            Assert.AreEqual( "Record Cleaner", journal.invariantName);
+            Assert.AreEqual(journal.edname, invariant.edname);
+            Assert.AreEqual(journal.invariantName, invariant.invariantName);
         }
 
         [TestMethod]

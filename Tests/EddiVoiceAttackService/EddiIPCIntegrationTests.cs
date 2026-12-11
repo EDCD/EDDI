@@ -206,7 +206,7 @@ namespace Tests.EddiVoiceAttackService
             try
             {
                 // Act
-                await client.ConnectAsync(System.Net.IPAddress.Loopback, server.Port, TestContext.CancellationToken );
+                await client.ConnectAsync( IPAddress.Loopback, server.Port, TestContext.CancellationToken );
 
                 // Assert
                 var deadline = DateTime.UtcNow.AddSeconds(1);

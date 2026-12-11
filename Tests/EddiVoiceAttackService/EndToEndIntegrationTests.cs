@@ -603,7 +603,7 @@ namespace Tests.EddiVoiceAttackService
             try
             {
                 // Act
-                var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+                var stopwatch = Stopwatch.StartNew();
 
                 // Send multiple events and measure time
                 for (var i = 0; i < 10; i++)

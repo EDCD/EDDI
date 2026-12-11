@@ -12,22 +12,24 @@ namespace EddiDataDefinitions
             resourceManager.IgnoreCase = false;
         }
 
-        public static readonly Power None = new("None", Superpower.None, null, 0 );
-        public static readonly Power ALavignyDuval = new("ALavignyDuval", Superpower.Empire, "Kamadhenu", 5031856116434 );
-        public static readonly Power AislingDuval = new("AislingDuval", Superpower.Empire, "Cubeo", 2415692581235 );
-        public static readonly Power ArchonDelaine = new("ArchonDelaine", Superpower.Independent, "Harma", 4481764758234 );
-        public static readonly Power DentonPatreus = new("DentonPatreus", Superpower.Empire, "Eotienses", 13865630573993 );
-        public static readonly Power EdmundMahon = new("EdmundMahon", Superpower.Alliance, "Gateway", 2832631665362 ); 
-        public static readonly Power FeliciaWinters = new("FeliciaWinters", Superpower.Federation, "Rhea", 1694121331043 );
-        public static readonly Power LiYongRui = new("LiYongRui", Superpower.Independent, "Lembava", 3824408316259 );
-        public static readonly Power PranavAntal = new("PranavAntal", Superpower.Independent, "Polevnic", 11664996705689 );
-        public static readonly Power YuriGrom = new("YuriGrom", Superpower.Alliance, "Clayakarma", 6680922297058 );
-        public static readonly Power ZeminaTorval = new("ZeminaTorval", Superpower.Empire, "Synteini", 5856355619546 );
-        public static readonly Power NakatoKaine = new("NakatoKaine", Superpower.Alliance, "Tionisla", 5031789105890 );
-        public static readonly Power JeromeArcher = new("JeromeArcher", Superpower.Federation, "Nanomam", 4752121268587 );
+        public static readonly Power None = new(null, "None", Superpower.None, null, 0 );
+        public static readonly Power ALavignyDuval = new(null, "ALavignyDuval", Superpower.Empire, "Kamadhenu", 5031856116434 );
+        public static readonly Power AislingDuval = new(200020, "AislingDuval", Superpower.Empire, "Cubeo", 2415692581235 );
+        public static readonly Power ArchonDelaine = new(null, "ArchonDelaine", Superpower.Independent, "Harma", 4481764758234 );
+        public static readonly Power DentonPatreus = new(null, "DentonPatreus", Superpower.Empire, "Eotienses", 13865630573993 );
+        public static readonly Power EdmundMahon = new(null, "EdmundMahon", Superpower.Alliance, "Gateway", 2832631665362 ); 
+        public static readonly Power FeliciaWinters = new(null, "FeliciaWinters", Superpower.Federation, "Rhea", 1694121331043 );
+        public static readonly Power LiYongRui = new(null, "LiYongRui", Superpower.Independent, "Lembava", 3824408316259 );
+        public static readonly Power PranavAntal = new(null, "PranavAntal", Superpower.Independent, "Polevnic", 11664996705689 );
+        public static readonly Power YuriGrom = new(null, "YuriGrom", Superpower.Alliance, "Clayakarma", 6680922297058 );
+        public static readonly Power ZeminaTorval = new(200120, "ZeminaTorval", Superpower.Empire, "Synteini", 5856355619546 );
+        public static readonly Power NakatoKaine = new(null, "NakatoKaine", Superpower.Alliance, "Tionisla", 5031789105890 );
+        public static readonly Power JeromeArcher = new(null, "JeromeArcher", Superpower.Federation, "Nanomam", 4752121268587 );
 
         [Obsolete("Replaced by Jerome Archer")]
-        public static readonly Power ZacharyHudson = new("ZacharyHudson", Superpower.Federation, "Nanomam", 4752121268587 );
+        public static readonly Power ZacharyHudson = new(null, "ZacharyHudson", Superpower.Federation, "Nanomam", 4752121268587 );
+
+        public long? powerID { get; private set; }
 
         [PublicAPI("The power's superpower allegiance")]
         public Superpower Allegiance { get; private set; }
@@ -39,11 +41,12 @@ namespace EddiDataDefinitions
         public ulong hqSystemAddress { get; private set; }
 
         // dummy used to ensure that the static constructor has run
-        public Power() : this("", Superpower.None, "None", 0 )
+        public Power() : this(null, "", Superpower.None, "None", 0 )
         { }
 
-        private Power ( string edname, Superpower allegiance, string HQSystemName, ulong HQSystemAddress ) : base(edname, edname)
+        private Power ( long? powerID, string edname, Superpower allegiance, string HQSystemName, ulong HQSystemAddress ) : base(edname, edname)
         {
+            this.powerID = powerID;
             this.Allegiance = allegiance;
             this.headquarters = HQSystemName;
             this.hqSystemAddress = HQSystemAddress;

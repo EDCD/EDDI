@@ -496,17 +496,17 @@ namespace Tests
                     Assert.AreEqual(Visibility.Visible, minimumValue.Visibility);
                     Assert.AreEqual(Visibility.Visible, ((StackPanel)panel.FindName("unitsPanel")).Visibility);
                     Assert.IsTrue(apply.IsEnabled);
-                    apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    apply.RaiseEvent(new RoutedEventArgs( System.Windows.Controls.Primitives.ButtonBase.ClickEvent ) );
                     Assert.AreEqual(20, iron.minimum);
                     Assert.AreEqual(80, iron.desired);
                     Assert.IsNull(carbon.minimum);
                     Assert.IsTrue(undo.IsEnabled);
-                    undo.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    undo.RaiseEvent(new RoutedEventArgs( System.Windows.Controls.Primitives.ButtonBase.ClickEvent ) );
                     Assert.IsNull(iron.minimum);
                     Assert.IsNull(iron.desired);
 
                     ((RadioButton)panel.FindName("allTargets")).IsChecked = true;
-                    apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    apply.RaiseEvent(new RoutedEventArgs( System.Windows.Controls.Primitives.ButtonBase.ClickEvent ) );
                     Assert.AreEqual(20, iron.minimum);
                     Assert.AreEqual(20, carbon.minimum);
                     Assert.AreEqual(80, carbon.desired);
@@ -554,12 +554,12 @@ namespace Tests
             minimumValue.Text = "20";
             Assert.IsTrue(apply.IsEnabled);
             iron.minimum = 1;
-            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            apply.RaiseEvent(new RoutedEventArgs( System.Windows.Controls.Primitives.ButtonBase.ClickEvent ) );
             Assert.AreEqual(1, iron.minimum);
             Assert.AreEqual(Res.bulk_stale, ((TextBlock)panel.FindName("bulkStatus")).Text);
             Assert.AreEqual(Visibility.Visible, ((TextBlock)panel.FindName("bulkStatus")).Visibility);
             Assert.IsTrue(apply.IsEnabled);
-            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            apply.RaiseEvent(new RoutedEventArgs( System.Windows.Controls.Primitives.ButtonBase.ClickEvent ) );
             Assert.AreEqual(20, iron.minimum);
             Assert.AreEqual(80, iron.desired);
         }
