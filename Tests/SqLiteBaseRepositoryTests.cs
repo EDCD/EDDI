@@ -16,7 +16,7 @@ namespace Tests
             internal string DatabasePath => DbFile;
         }
 
-        [TestMethod]
+        [TestMethod, DoNotParallelize]
         public void CreatingRepositoriesDoesNotResetAnOpenTestDatabaseOrChangeStorage ()
         {
             var testRepository = new Repository( true );
