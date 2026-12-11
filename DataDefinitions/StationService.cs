@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using System;
 
 namespace EddiDataDefinitions
 {
@@ -72,17 +73,19 @@ namespace EddiDataDefinitions
 
         public static new StationService FromEDName(string edname)
         {
-            // In Elite Dangerous v3.7, "Workshop" is replaced by "Engineer" and "SearchAndRescue" is replaced by "SearchRescue"
-            // Preserve the original edname for backwards compatibility.
-            return ResourceBasedLocalizedEDName<StationService>.FromEDName(
-                edname.ToLowerInvariant().Replace("engineer", "workshop").Replace("searchrescue", "searchandrescue")
-                );
+            // In Elite Dangerous v3.7, "Workshop" is replaced by "Engineer" and "SearchAndRescue" is replaced by "SearchRescue". Original ednames preserved.
+            // In Elite Dangerous v4.5, "Facilitator" is replaced by "UnderworldContact".
+            return ResourceBasedLocalizedEDName<StationService>.FromEDName( edname
+                .Replace( "engineer", "workshop", StringComparison.InvariantCultureIgnoreCase )
+                .Replace( "searchrescue", "searchandrescue", StringComparison.InvariantCultureIgnoreCase )
+                .Replace( "facilitator", "UnderworldContact", StringComparison.InvariantCultureIgnoreCase )
+            );
         }
 
         public static new StationService FromName ( string name )
         {
             // Spansh localized names can vary slightly from the expected invariant names, normalize any differences here
-            return ResourceBasedLocalizedEDName<StationService>.FromName(name
+            return ResourceBasedLocalizedEDName<StationService>.FromName( name
                 .Replace( "Autodock", AutoDock.invariantName )
                 .Replace( "Fleet Carrier Fuel", CarrierFuel.invariantName )
             );

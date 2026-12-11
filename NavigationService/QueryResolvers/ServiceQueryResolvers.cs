@@ -53,7 +53,7 @@ namespace EddiNavigationService.QueryResolvers
         public QueryType Type => QueryType.recordcleaner;
         private static readonly Dictionary<string, object> SpanshQueryFilter = new()
             {
-                { "services", new { value = new[] { StationService.UnderworldContact.invariantName } } }
+                { "services", new { value = new[] { StationService.UnderworldContact.edname } } }
             };
 
         public Task<RouteDetailsEvent> ResolveAsync ( Query query, StarSystem startSystem ) =>
