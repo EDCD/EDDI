@@ -1133,7 +1133,7 @@ namespace EddiCore.EventHandling
 
             system.ThargoidWar = thargoidWar;
             system.Economies = [ economy, economy2 ];
-            system.securityLevel = security ?? SecurityLevel.None;
+            system.securityLevel = security ?? SecurityLevel.UnPoliced;
 
             if ( population != null )
             {
