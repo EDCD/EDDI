@@ -57,7 +57,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Mission accepted` updated to support multiple planetary vehicle hangar types and warn when controlling factions at destinations are hostile. 
       * `Mission check galaxy` updated to use the new `claimable` mission property. 
       * `Mission check station` updated to use the new `claimable` mission property. 
-      * `Mission check system` updated to use the new `claimable` mission property. 
+      * `Mission check system` updated to use the new `claimable` mission property and improve station identification. 
       * `Mission completed` updated for grammar.
       * `Mission redirected` updated to use the new `claimable` mission property. 
       * `Mission expired` updated to provide slightly more detailed information about the mission and its expiration.
