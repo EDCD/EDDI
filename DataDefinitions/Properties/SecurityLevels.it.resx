@@ -117,7 +117,7 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="GALAXY_MAP_INFO_state_lawless" xml:space="preserve">
+  <data name="GALAXY_MAP_INFO_state_anarchy" xml:space="preserve">
     <value>Senza legge</value>
     <comment>Security level GALAXY_MAP_INFO_state_lawless</comment>
   </data>

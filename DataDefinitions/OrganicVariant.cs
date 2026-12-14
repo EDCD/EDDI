@@ -976,18 +976,18 @@ namespace EddiDataDefinitions
                                      maxK != null ||
                                      minP != null ||
                                      maxP != null ||
-                                     planetClass.Any() ||
-                                     atmosphereClass.Any() ||
-                                     atmosphereComposition.Any() ||
-                                     volcanism.Any() ||
-                                     primaryStar.Any() ||
-                                     localStar.Any() ||
-                                     materials.Any() ||
-                                     systemBodies.Any() ||
+                                     planetClass.Count != 0 ||
+                                     atmosphereClass.Count != 0 ||
+                                     atmosphereComposition.Count != 0 ||
+                                     volcanism.Count != 0 ||
+                                     primaryStar.Count != 0 ||
+                                     localStar.Count != 0 ||
+                                     materials.Count != 0 ||
+                                     systemBodies.Count != 0 ||
                                      nebulaDistance != null ||
                                      distanceFromArrival != null ||
                                      geologicalsPresent != null ||
-                                     regions.Any();
+                                     regions.Count != 0;
 
         // dummy used to ensure that the static constructor has run
         public OrganicVariant () : this( "" )

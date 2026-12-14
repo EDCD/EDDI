@@ -1506,7 +1506,7 @@ namespace Tests
         [TestMethod]
         public void TestCarrierJumpedEventOnFoot()
         {
-            var line = "{\"timestamp\":\"2024-09-07T19:41:01Z\",\"event\":\"CarrierJump\",\"Docked\":false,\"OnFoot\":true,\"StarSystem\":\"Pro Eurl WL-P c5-24\",\"SystemAddress\":6684613284658,\"StarPos\":[2191.1875,0.34375,476.78125],\"SystemAllegiance\":\"\",\"SystemEconomy\":\"$economy_None;\",\"SystemEconomy_Localised\":\"None\",\"SystemSecondEconomy\":\"$economy_None;\",\"SystemSecondEconomy_Localised\":\"None\",\"SystemGovernment\":\"$government_None;\",\"SystemGovernment_Localised\":\"None\",\"SystemSecurity\":\"$GALAXY_MAP_INFO_state_lawless;\",\"SystemSecurity_Localised\":\"Anarchy\",\"Population\":0,\"Body\":\"Pro Eurl WL-P c5-24 A\",\"BodyID\":2,\"BodyType\":\"Star\"}";
+            var line = "{\"timestamp\":\"2024-09-07T19:41:01Z\",\"event\":\"CarrierJump\",\"Docked\":false,\"OnFoot\":true,\"StarSystem\":\"Pro Eurl WL-P c5-24\",\"SystemAddress\":6684613284658,\"StarPos\":[2191.1875,0.34375,476.78125],\"SystemAllegiance\":\"\",\"SystemEconomy\":\"$economy_None;\",\"SystemEconomy_Localised\":\"None\",\"SystemSecondEconomy\":\"$economy_None;\",\"SystemSecondEconomy_Localised\":\"None\",\"SystemGovernment\":\"$government_None;\",\"SystemGovernment_Localised\":\"None\",\"SystemSecurity\":\"$GALAXY_MAP_INFO_state_anarchy;\",\"SystemSecurity_Localised\":\"Anarchy\",\"Population\":0,\"Body\":\"Pro Eurl WL-P c5-24 A\",\"BodyID\":2,\"BodyType\":\"Star\"}";
             var events = JournalMonitor.ParseJournalEntry(line);
             var @event = (CarrierJumpedEvent)events[0];
             Assert.IsFalse(@event.docked);

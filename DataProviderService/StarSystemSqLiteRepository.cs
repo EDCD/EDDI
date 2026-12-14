@@ -372,7 +372,7 @@ namespace EddiDataProviderService
         private async Task<List<DatabaseStarSystem>> ReadStarSystemsAsync( IList<StarSystem> starSystems, CancellationToken cancellationToken )
         {
             var results = new List<DatabaseStarSystem>();
-            if ( starSystems is null || !starSystems.Any()) { return results; }
+            if ( starSystems is null || starSystems.Count == 0 ) { return results; }
             
             var systemAddresses = starSystems.Select( s => s.systemAddress ).Distinct().ToArray();
             return await ReadStarSystemsAsync( systemAddresses, cancellationToken ).ConfigureAwait(false);

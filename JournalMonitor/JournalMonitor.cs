@@ -19,9 +19,9 @@ namespace EddiJournalMonitor
         ( result, isLogLoadEvent ) =>
             ForwardJournalEntries( result.ToList(), EDDI.Instance.enqueueEvent, isLogLoadEvent ) ), IEddiMonitor, IJournalEntryParser
     {
-        private static void ForwardJournalEntries ( IList<string> lines, Action<Event> callback, bool isLogLoadEventBatch )
+        private static void ForwardJournalEntries ( List<string> lines, Action<Event> callback, bool isLogLoadEventBatch )
         {
-            if ( !lines.Any() ) { return; }
+            if ( lines.Count == 0 ) { return; }
 
             var events = ParseJournalEntries(lines, isLogLoadEventBatch);
 

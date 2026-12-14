@@ -563,9 +563,9 @@ namespace EddiDataProviderService
             return null;
         }
 
-        private async Task SaveStarSystemsAsync ( IList<StarSystem> starSystems, CancellationToken cancellationToken )
+        private async Task SaveStarSystemsAsync ( List<StarSystem> starSystems, CancellationToken cancellationToken )
         {
-            if ( !starSystems.Any() )
+            if ( starSystems.Count == 0 )
             { return; }
 
             foreach ( var starSystem in starSystems )

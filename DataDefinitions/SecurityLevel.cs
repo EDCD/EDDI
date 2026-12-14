@@ -18,7 +18,7 @@ namespace EddiDataDefinitions
         public static readonly SecurityLevel Low = new ("$SYSTEM_SECURITY_low;");
         public static readonly SecurityLevel Medium = new ("$SYSTEM_SECURITY_medium;");
         public static readonly SecurityLevel High = new ("$SYSTEM_SECURITY_high;");
-        public static readonly SecurityLevel UnPoliced = new ("$GALAXY_MAP_INFO_state_lawless;");
+        public static readonly SecurityLevel UnPoliced = new ("$GALAXY_MAP_INFO_state_anarchy;");
         public static readonly SecurityLevel LowCriminal = new ("$GALAXY_MAP_SECURITY_low_criminal;");
         public static readonly SecurityLevel MediumCriminal = new ("$GALAXY_MAP_SECURITY_medium_criminal;");
         public static readonly SecurityLevel HighCriminal = new ("$GALAXY_MAP_SECURITY_high_criminal;");
@@ -34,10 +34,10 @@ namespace EddiDataDefinitions
         {
             if ( from is null ) { return UnPoliced; }
 
-            // Replace obsolete legacy security levels "None" and "Anarchy"
+            // Replace obsolete legacy security levels "None" and "Lawless"
             var tidiedFrom = from
-                .Replace("None", "$GALAXY_MAP_INFO_state_lawless;", StringComparison.InvariantCultureIgnoreCase)
-                .Replace("$GAlAXY_MAP_INFO_state_anarchy;", "$GALAXY_MAP_INFO_state_lawless;", StringComparison.InvariantCultureIgnoreCase);
+                .Replace("None", "$GALAXY_MAP_INFO_state_anarchy;", StringComparison.InvariantCultureIgnoreCase)
+                .Replace("$GALAXY_MAP_INFO_state_lawless;", "$GALAXY_MAP_INFO_state_anarchy;", StringComparison.InvariantCultureIgnoreCase);
             return ResourceBasedLocalizedEDName<SecurityLevel>.FromEDName( tidiedFrom );
         }
     }

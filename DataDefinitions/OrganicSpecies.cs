@@ -195,10 +195,10 @@ namespace EddiDataDefinitions
         public bool isPredictable => maxG != null ||
                                      minK != null ||
                                      maxK != null ||
-                                     planetClass.Any() ||
-                                     atmosphereClass.Any() ||
-                                     volcanism.Any() ||
-                                     starClass.Any();
+                                     planetClass.Count != 0 ||
+                                     atmosphereClass.Count != 0 ||
+                                     volcanism.Count != 0 ||
+                                     starClass.Count != 0;
 
         // dummy used to ensure that the static constructor has run
         public OrganicSpecies () : this( "" )

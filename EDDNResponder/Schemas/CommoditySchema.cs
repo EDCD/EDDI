@@ -102,7 +102,7 @@ namespace EddiEddnResponder.Schemas
                 var economies = marketJson["economies"].Children().Values().Select(e => JObject.FromObject(e)).ToList();
 
                 // Continue if our commodities list is not empty
-                if (commodities.Any())
+                if (commodities.Count != 0 )
                 {
                     var data = new Dictionary<string, object>() as IDictionary<string, object>;
                     data.Add("timestamp", timestamp);

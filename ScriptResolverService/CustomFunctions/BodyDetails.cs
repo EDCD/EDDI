@@ -18,7 +18,7 @@ namespace EddiScriptResolverService.CustomFunctions
         public IFunction function => Function.CreateNativeMinMax( ( runtime, values, writer ) =>
         {
             Body body;
-            if ( values.Any() )
+            if ( values.Count != 0 )
             {
                 StarSystem system;
                 if ( values.Count < 2 || string.IsNullOrEmpty( values[ 1 ].AsString ) )

@@ -34,7 +34,7 @@ namespace EddiInaraService
         {
             var cmdrs = new List<InaraCmdr>();
             var events = new List<InaraAPIEvent>();
-            if ( cmdrNames is null || !cmdrNames.Any() )
+            if ( cmdrNames is null || cmdrNames.Count == 0 )
             {
                 if ( !string.IsNullOrEmpty(ConfigService.Instance.inaraConfiguration.apiKey) )
                 {
