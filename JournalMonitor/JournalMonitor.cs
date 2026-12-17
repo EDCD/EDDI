@@ -1022,7 +1022,6 @@ namespace EddiJournalMonitor
                                             var name = JsonParsing.getString(item, "Name");
                                             var module = new Module(Module.FromEDName(name))
                                             {
-                                                hot = JsonParsing.getOptionalBool(item, "Hot") ?? false,
                                                 price = JsonParsing.getOptionalLong(item, "BuyPrice") ?? 0,
                                                 mercPrice = JsonParsing.getOptionalLong(item, "BuyMercCoinsPrice") ?? 0,
                                             };
