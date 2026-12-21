@@ -194,6 +194,71 @@ namespace EddiEvents
             return conflicts;
         }
 
+        public static List<CrimeReportedJurisdiction> ReportedCrimeJurisdictions(IDictionary<string, object> data)
+        {
+            return CrimeJurisdictions(data, entry => new CrimeReportedJurisdiction
+            {
+                type = JsonParsing.getString(entry, "Type"),
+                name = JsonParsing.getString(entry, "Name"),
+                localizedname = JsonParsing.getString(entry, "Name_Localised"),
+                factionid = CrimeFactionId(entry),
+                powerid = JsonParsing.getOptionalLong(entry, "PowerID"),
+                fine = JsonParsing.getOptionalLong(entry, "Fine"),
+                bounty = JsonParsing.getOptionalLong(entry, "Bounty"),
+                confirmed = JsonParsing.getBool(entry, "Confirmed"),
+                hostile = JsonParsing.getBool(entry, "Hostile")
+            });
+        }
+
+        public static List<CrimeConfirmedJurisdiction> ConfirmedCrimeJurisdictions(IDictionary<string, object> data)
+        {
+            return CrimeJurisdictions(data, entry => new CrimeConfirmedJurisdiction
+            {
+                type = JsonParsing.getString(entry, "Type"),
+                name = JsonParsing.getString(entry, "Name"),
+                localizedname = JsonParsing.getString(entry, "Name_Localised"),
+                factionid = CrimeFactionId(entry),
+                powerid = JsonParsing.getOptionalLong(entry, "PowerID"),
+                confirmedfine = JsonParsing.getOptionalLong(entry, "ConfirmedFine"),
+                confirmedbounty = JsonParsing.getOptionalLong(entry, "ConfirmedBounty")
+            });
+        }
+
+        public static List<CrimePayoffJurisdiction> PayoffCrimeJurisdictions(IDictionary<string, object> data)
+        {
+            return CrimeJurisdictions(data, entry => new CrimePayoffJurisdiction
+            {
+                type = JsonParsing.getString(entry, "Type"),
+                name = JsonParsing.getString(entry, "Name"),
+                localizedname = JsonParsing.getString(entry, "Name_Localised"),
+                factionid = CrimeFactionId(entry),
+                powerid = JsonParsing.getOptionalLong(entry, "PowerID"),
+                fine = JsonParsing.getOptionalLong(entry, "Fine"),
+                bounty = JsonParsing.getOptionalLong(entry, "Bounty"),
+                crimetier = JsonParsing.getOptionalInt(entry, "CrimeTier")
+            });
+        }
+
+        private static ulong? CrimeFactionId(IDictionary<string, object> entry)
+            => entry.TryGetValue("FactionID", out var value) && value is System.Numerics.BigInteger id
+                ? checked((ulong)id)
+                : JsonParsing.getOptionalULong(entry, "FactionID");
+
+        private static List<T> CrimeJurisdictions<T>(IDictionary<string, object> data,
+            Func<IDictionary<string, object>, T> parse) where T : CrimeJurisdiction
+        {
+            var result = new List<T>();
+            if (data.TryGetValue("Jurisdictions", out var value) && value is List<object> items)
+            {
+                foreach (var item in items)
+                {
+                    var entry = (IDictionary<string, object>)item;
+                    result.Add(parse(entry));
+                }
+            }
+            return result;
+        }
+
         public static string FactionName ( IDictionary<string, object> data, string key )
         {
             var faction = JsonParsing.getString(data, key);

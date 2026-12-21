@@ -247,25 +247,9 @@ namespace EddiCrimeMonitor
             {
                 await handleBountyAwardedEventAsync(bountyAwardedEvent).ConfigureAwait( false );
             }
-            else if (@event is BountyIncurredEvent incurredEvent)
-            {
-                await handleBountyIncurredEventAsync(incurredEvent).ConfigureAwait( false );
-            }
-            else if (@event is BountyPaidEvent paidEvent)
-            {
-                handleBountyPaidEvent(paidEvent);
-            }
             else if (@event is BountyRedeemedEvent bountyRedeemedEvent)
             {
                 handleBountyRedeemedEvent(bountyRedeemedEvent);
-            }
-            else if (@event is FineIncurredEvent fineIncurredEvent)
-            {
-                await handleFineIncurredEventAsync(fineIncurredEvent).ConfigureAwait( false );
-            }
-            else if (@event is FinePaidEvent finePaidEvent)
-            {
-                handleFinePaidEvent(finePaidEvent);
             }
             else if (@event is MissionAbandonedEvent abandonedEvent)
             {
@@ -610,264 +594,6 @@ namespace EddiCrimeMonitor
             return true;
         }
 
-        private async Task handleBountyIncurredEventAsync(BountyIncurredEvent @event)
-        {
-            if (@event.timestamp > updateDat || (@event.timestamp == updateDat && !@event.fromLoad))
-            {
-                updateDat = @event.timestamp;
-                await _handleBountyIncurredEventAsync(@event).ConfigureAwait(false);
-                writeRecord();
-            }
-        }
-
-        internal async Task _handleBountyIncurredEventAsync(BountyIncurredEvent @event)
-        {
-            crimeAuthorityFaction = @event.faction;
-            var crime = Crime.FromEDName(@event.crimetype);
-            var currentSystem = EDDI.Instance.GameState.CurrentStarSystem?.systemname;
-
-            // Get victim allegiance from the 'Ship targeted' data
-            Target target;
-            lock ( recordLock )
-            {
-                target = shipTargets.FirstOrDefault(t => t.name == @event.victim);
-            }
-
-            // Create a bounty report and add it to our record
-            var report = new FactionReport(@event.timestamp, true, crime, currentSystem, @event.bounty)
-            {
-                station = EDDI.Instance.GameState.CurrentStation?.name,
-                body = EDDI.Instance.GameState.CurrentStellarBody?.bodyname,
-                victim = @event.victim,
-                victimAllegiance = (target?.Allegiance ?? Superpower.None).invariantName
-            };
-            var record = GetRecordWithFaction(@event.faction)
-                                   ?? await AddRecordAsync(@event.faction).ConfigureAwait(false);
-            await AddReportToRecordAsync(record, report).ConfigureAwait(false);
-        }
-
-        private void handleBountyPaidEvent(BountyPaidEvent @event)
-        {
-            if (@event.timestamp > updateDat || (@event.timestamp == updateDat && !@event.fromLoad))
-            {
-                updateDat = @event.timestamp;
-                if (_handleBountyPaidEvent(@event))
-                {
-                    writeRecord();
-                }
-            }
-        }
-
-        internal bool _handleBountyPaidEvent(BountyPaidEvent @event)
-        {
-            var update = false;
-            var amount = AmountBeforePaymentBrokerFee( @event.amount, @event.brokerpercentage );
-            var records = GetBountyPaymentRecords( @event.faction, @event.allbounties, amount );
-            foreach ( var record in records )
-            {
-                update |= RemoveCrimeReports(
-                    record,
-                    amount,
-                    r => r.bounty && r.crimeDef != Crime.None && r.crimeDef != Crime.Bounty && r.crimeDef != Crime.Claim,
-                    r => r.bounty && r.crimeDef == Crime.Bounty,
-                    true );
-            }
-
-            return update;
-        }
-
-        private List<FactionRecord> GetBountyPaymentRecords ( string faction, bool allbounties, long amount )
-        {
-            var records = SnapshotRecords();
-
-            if ( !string.IsNullOrEmpty( faction ) )
-            {
-                var exactRecord = records.FirstOrDefault( r => string.Equals( r.faction, faction, StringComparison.InvariantCultureIgnoreCase ) );
-                if ( exactRecord?.bounties > 0 )
-                {
-                    return [ exactRecord ];
-                }
-
-                var superpower = Superpower.FromNameOrEdName( faction );
-                if ( superpower != null )
-                {
-                    var matches = records.Where( r => r.Allegiance == superpower && r.bounties == amount ).ToList();
-                    if ( matches.Count == 1 )
-                    {
-                        return matches;
-                    }
-                }
-            }
-
-            if ( allbounties )
-            {
-                var exactMatches = records.Where( r => r.bounties == amount ).ToList();
-                if ( exactMatches.Count == 1 )
-                {
-                    return exactMatches;
-                }
-
-                var bountyRecords = records.Where( r => r.bounties > 0 ).ToList();
-                if ( bountyRecords.Count > 0 && bountyRecords.Sum( r => r.bounties ) <= amount )
-                {
-                    return bountyRecords;
-                }
-            }
-
-            return [ ];
-        }
-
-        private async Task handleFineIncurredEventAsync(FineIncurredEvent @event)
-        {
-            if (@event.timestamp > updateDat || (@event.timestamp == updateDat && !@event.fromLoad))
-            {
-                updateDat = @event.timestamp;
-                await _handleFineIncurredEventAsync(@event).ConfigureAwait(false);
-                writeRecord();
-            }
-        }
-
-        internal async Task _handleFineIncurredEventAsync(FineIncurredEvent @event)
-        {
-            crimeAuthorityFaction = @event.faction;
-            var crime = Crime.FromEDName(@event.crimetype);
-            var currentSystem = EDDI.Instance.GameState.CurrentStarSystem?.systemname;
-            var report = new FactionReport(@event.timestamp, false, crime, currentSystem, @event.fine)
-            {
-                station = EDDI.Instance.GameState.CurrentStation?.name,
-                body = EDDI.Instance.GameState.CurrentStellarBody?.bodyname,
-                victim = @event.victim
-            };
-            var record = GetRecordWithFaction(@event.faction) ?? await AddRecordAsync(@event.faction).ConfigureAwait(false);
-            await AddReportToRecordAsync(record, report).ConfigureAwait(false);
-        }
-
-        private void handleFinePaidEvent(FinePaidEvent @event)
-        {
-            if (@event.timestamp > updateDat || (@event.timestamp == updateDat && !@event.fromLoad))
-            {
-                updateDat = @event.timestamp;
-                if (_handleFinePaidEvent(@event))
-                {
-                    writeRecord();
-                }
-            }
-        }
-
-        internal bool _handleFinePaidEvent(FinePaidEvent @event)
-        {
-            var update = false;
-            var amount = AmountBeforePaymentBrokerFee( @event.amount, @event.brokerpercentage );
-            var records = GetFinePaymentRecords( @event.faction, @event.allfines, amount );
-            foreach ( var record in records )
-            {
-                update |= RemoveCrimeReports(
-                    record,
-                    amount,
-                    r => !r.bounty && r.crimeDef != Crime.None && r.crimeDef != Crime.Fine && r.crimeDef != Crime.Claim,
-                    r => !r.bounty && r.crimeDef == Crime.Fine,
-                    false );
-            }
-
-            // Older journals can report a bounty payment as PayFines. Only apply that fallback when
-            // there is no fine match and the bounty match is unambiguous.
-            if ( !update )
-            {
-                var legacyBountyRecord = GetLegacyFinePaidBountyFallbackRecord( @event.faction, amount );
-                if ( legacyBountyRecord != null )
-                {
-                    update = RemoveCrimeReports(
-                        legacyBountyRecord,
-                        amount,
-                        r => r.bounty && r.crimeDef != Crime.None && r.crimeDef != Crime.Bounty && r.crimeDef != Crime.Claim,
-                        r => r.bounty && r.crimeDef == Crime.Bounty,
-                        true );
-                }
-            }
-
-            return update;
-        }
-
-        private List<FactionRecord> GetFinePaymentRecords ( string faction, bool allfines, long amount )
-        {
-            var records = SnapshotRecords();
-
-            if ( !string.IsNullOrEmpty( faction ) )
-            {
-                var exactRecord = records.FirstOrDefault( r => string.Equals( r.faction, faction, StringComparison.InvariantCultureIgnoreCase ) );
-                return exactRecord?.fines > 0 ? [ exactRecord ] : [ ];
-            }
-
-            var authorityRecord = GetRecordWithFaction( crimeAuthorityFaction );
-            if ( authorityRecord?.fines > 0 && authorityRecord.fines <= amount )
-            {
-                return [ authorityRecord ];
-            }
-
-            if ( allfines )
-            {
-                var exactMatches = records.Where( r => r.fines == amount ).ToList();
-                if ( exactMatches.Count == 1 )
-                {
-                    return exactMatches;
-                }
-
-                var fineRecords = records.Where( r => r.fines > 0 ).ToList();
-                if ( fineRecords.Count > 0 && fineRecords.Sum( r => r.fines ) <= amount )
-                {
-                    return fineRecords;
-                }
-            }
-
-            return [ ];
-        }
-
-        private FactionRecord GetLegacyFinePaidBountyFallbackRecord ( string faction, long amount )
-        {
-            var records = SnapshotRecords();
-            var candidates = new List<FactionRecord>();
-
-            if ( !string.IsNullOrEmpty( faction ) )
-            {
-                var exactRecord = records.FirstOrDefault( r =>
-                    string.Equals( r.faction, faction, StringComparison.InvariantCultureIgnoreCase ) &&
-                    r.bounties == amount );
-                if ( exactRecord != null )
-                {
-                    candidates.Add( exactRecord );
-                }
-
-                var superpower = Superpower.FromNameOrEdName( faction );
-                if ( superpower != null )
-                {
-                    candidates.AddRange( records.Where( r => r.Allegiance == superpower && r.bounties == amount ) );
-                }
-            }
-            else
-            {
-                candidates.AddRange( records.Where( r => r.bounties == amount ) );
-            }
-
-            var distinctCandidates = candidates.Distinct().ToList();
-            return distinctCandidates.Count == 1 ? distinctCandidates.Single() : null;
-        }
-
-        private List<FactionRecord> SnapshotRecords()
-        {
-            lock ( recordLock )
-            {
-                return criminalrecord.ToList();
-            }
-        }
-
-        private static long AmountBeforePaymentBrokerFee(long amount, decimal? brokerpercentage)
-        {
-            var multiplier = 1 + ((brokerpercentage ?? 0) / 100);
-            return multiplier <= 0
-                ? amount
-                : Convert.ToInt64(Math.Round(amount / multiplier, MidpointRounding.AwayFromZero));
-        }
-
         private static long AmountBeforeRedeemBrokerFee(long amount, decimal? brokerpercentage)
         {
             var multiplier = (100 - (brokerpercentage ?? 0)) / 100;
@@ -946,46 +672,6 @@ namespace EddiCrimeMonitor
             return report?.amount ?? 0;
         }
 
-        private bool RemoveCrimeReports (
-            FactionRecord record,
-            long amount,
-            Func<FactionReport, bool> reportSelector,
-            Func<FactionReport, bool> discrepancySelector,
-            bool bounty )
-        {
-            var reports = record.factionReports.Where( reportSelector ).ToList();
-            var removedAmount = reports.Sum( r => r.amount );
-            if ( removedAmount < amount )
-            {
-                var report = record.factionReports.FirstOrDefault( discrepancySelector );
-                if ( report != null )
-                {
-                    var discrepancyAmount = Math.Min( amount - removedAmount, report.amount );
-                    report.amount -= discrepancyAmount;
-                    removedAmount += discrepancyAmount;
-                    if ( report.amount == 0 ) { reports.Add( report ); }
-                }
-            }
-
-            if ( removedAmount == 0 )
-            {
-                return false;
-            }
-
-            record.factionReports = record.factionReports.Except( reports ).ToList();
-            if ( bounty )
-            {
-                record.bounties -= Math.Min( removedAmount, record.bounties );
-            }
-            else
-            {
-                record.fines -= Math.Min( removedAmount, record.fines );
-            }
-
-            RemoveRecordIfEmpty( record );
-            return true;
-        }
-
         private async Task handleMissionAbandonedEventAsync(MissionAbandonedEvent @event)
         {
             if (@event.timestamp > updateDat || (@event.timestamp == updateDat && !@event.fromLoad))
@@ -1049,12 +735,14 @@ namespace EddiCrimeMonitor
                     RemoveClaimsRecords();
                     break;
                 }
-                case "recover":  // Recover from an on-foot critical injury. All fines and bounties for the local authority faction (only) must be paid. Claims are lost.
+                case "recover":  // Clear the recorded authority or use a unique exact match for the reported cost.
                 {
-                    var removed = RemoveCriminalRecords(crimeAuthorityFaction);
+                    var removed = string.IsNullOrEmpty(crimeAuthorityFaction)
+                        ? 0
+                        : RemoveCriminalRecords(crimeAuthorityFaction);
                     if (removed == 0)
                     {
-                        _ = RemoveCriminalRecordsByAmount(@event.price);
+                        RemoveCriminalRecordsByAmount(@event.price);
                     }
                     RemoveClaimsRecords();
                     break;

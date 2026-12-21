@@ -192,7 +192,7 @@ namespace Tests
         }
 
         [TestMethod, DoNotParallelize]
-        public async Task TestCrimeEventsScenario()
+        public async Task TestVoucherEventsScenario()
         {
             EDDI.Instance.DataProvider = CreateTestDataProvider();
             FakeSpanshHttpClient.Expect( @"systems/search?json={""filters"":{""minor_faction_presences"":[{""name"":{""value"":[""Calennero State Industries""]}}]},""size"":500,""page"":0}", Encoding.UTF8.GetString( Properties.Resources.SpanshQueryFactionCalenneroCrew ) );
@@ -224,35 +224,13 @@ namespace Tests
             Assert.AreEqual(2, record.factionReports.Count(r => r.bounty && r.crimeDef == Crime.None));
             Assert.AreEqual(127433, record.bountiesAmount);
 
-            // Fine Incurred Event
-            line = "{ \"timestamp\":\"2019-04-22T03:21:46Z\", \"event\":\"CommitCrime\", \"CrimeType\":\"dockingMinorTresspass\", \"Faction\":\"Constitution Party of Aerial\", \"Fine\":400 }";
-            events = JournalMonitor.ParseJournalEntry(line);
-            Assert.HasCount( 1, events );
-            await crimeMonitor._handleFineIncurredEventAsync( (FineIncurredEvent)events[ 0 ] ).ConfigureAwait(false);
-            record = crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == "Constitution Party of Aerial");
-            Assert.IsNotNull(record);
-            Assert.ContainsSingle( r => !r.bounty && r.crimeDef != Crime.None, record.factionReports);
-            Assert.AreEqual(400, record.finesIncurred.Sum(r => r.amount));
-
-            // Bounty Incurred Event
-            line = "{ \"timestamp\":\"2019-04-13T03:58:29Z\", \"event\":\"CommitCrime\", \"CrimeType\":\"assault\", \"Faction\":\"Calennero State Industries\", \"Victim\":\"Christofer\", \"Bounty\":400 }";
-            events = JournalMonitor.ParseJournalEntry(line);
-            Assert.HasCount( 1, events );
-            await crimeMonitor._handleBountyIncurredEventAsync( (BountyIncurredEvent)events[ 0 ] ).ConfigureAwait(false);
-            record = crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == "Calennero State Industries");
-            // The fine should be converted to a bounty, resulting in two bounty records.
-            Assert.IsNotNull(record);
-            Assert.AreEqual(2, record.factionReports.Count(r => r.bounty && r.crimeDef != Crime.None));
-            Assert.AreEqual(800, record.bountiesIncurred.Sum(r => r.amount));
-
             // Redeem Bond Event
             line = "{ \"timestamp\":\"2019-04-09T10:31:31Z\", \"event\":\"RedeemVoucher\", \"Type\":\"CombatBond\", \"Amount\":94492, \"Factions\":[ { \"Faction\":\"Constitution Party of Aerial\", \"Amount\":94492 } ] }";
             events = JournalMonitor.ParseJournalEntry(line);
             Assert.HasCount( 1, events );
             crimeMonitor._handleBondRedeemedEvent( (BondRedeemedEvent)events[ 0 ] );
             record = crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == "Constitution Party of Aerial");
-            Assert.IsNotNull(record);
-            Assert.AreEqual(0, record.factionReports.Count(r => !r.bounty && r.crimeDef == Crime.None));
+            Assert.IsNull(record);
 
             // Redeem Bounty Event - Multiple
             line = "{ \"timestamp\":\"2019-04-09T10:31:31Z\", \"event\":\"RedeemVoucher\", \"Type\":\"bounty\", \"Amount\":213896, \"Factions\":[ { \"Faction\":\"Calennero State Industries\", \"Amount\":105168 }, { \"Faction\":\"HIP 20277 Inc\", \"Amount\":108728 } ] }";
@@ -263,17 +241,6 @@ namespace Tests
             Assert.IsNotNull(record);
             Assert.AreEqual(0, record.factionReports.Count(r => r.bounty && r.crimeDef == Crime.None));
             record = crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == "HIP 20277 Inc");
-            Assert.IsNull(record);
-
-            // Fine Paid Event
-            line = "{ \"timestamp\":\"2019-04-09T15:12:10Z\", \"event\":\"PayFines\", \"Amount\":800, \"AllFines\":true, \"ShipID\":10 }";
-            events = JournalMonitor.ParseJournalEntry(line);
-            Assert.HasCount( 1, events );
-            crimeMonitor._handleFinePaidEvent( (FinePaidEvent)events[ 0 ] );
-            record = crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == "Calennero State Industries");
-            Assert.IsNotNull(record);
-            Assert.AreEqual(800, record.bountiesIncurred.Sum(r => r.amount));
-            record = crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == "Constitution Party of Aerial");
             Assert.IsNull(record);
 
             // Restore original data
@@ -305,129 +272,6 @@ namespace Tests
             Assert.HasCount( 1, events );
             crimeMonitor._handleJumpedEvent();
             Assert.HasCount( 0, crimeMonitor.shipTargets );
-        }
-
-        [TestMethod, DoNotParallelize]
-        public void TestFinePaidClearsOnlyFineReports()
-        {
-            crimeMonitor.readRecord( new CrimeMonitorConfiguration() );
-            var lostRecord = new FactionRecord( "LOST Industrial Technologies" )
-            {
-                Allegiance = Superpower.Independent,
-                fines = 400,
-                bounties = 753685
-            };
-            lostRecord.factionReports.Add( new FactionReport( DateTime.Parse( "2026-05-26T06:40:10Z" ), false,
-                Crime.TrespassMinor, "HIP 37722", 400 ) );
-            lostRecord.factionReports.Add( new FactionReport( DateTime.Parse( "2026-05-26T06:42:00Z" ), true,
-                Crime.Assault, "HIP 37722", 753685 ) );
-            crimeMonitor.criminalrecord.Add( lostRecord );
-
-            line = @"{ ""timestamp"":""2026-05-26T06:51:10Z"", ""event"":""PayFines"", ""Amount"":400, ""AllFines"":true, ""ShipID"":143 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-
-            Assert.IsTrue( crimeMonitor._handleFinePaidEvent( (FinePaidEvent)events[ 0 ] ) );
-
-            record = crimeMonitor.criminalrecord.FirstOrDefault( r => r.faction == "LOST Industrial Technologies" );
-            Assert.IsNotNull( record );
-            Assert.AreEqual( 0, record.fines );
-            Assert.AreEqual( 753685, record.bounties );
-            Assert.HasCount( 0, record.finesIncurred );
-            Assert.ContainsSingle( r => r.bounty && r.crimeDef != Crime.None, record.factionReports );
-        }
-
-        [TestMethod, DoNotParallelize]
-        public void TestFinePaidWithoutFineMatchDoesNotClearUnrelatedBounties()
-        {
-            crimeMonitor.readRecord( new CrimeMonitorConfiguration() );
-            var bountyRecord = new FactionRecord( "LOST Industrial Technologies" )
-            {
-                Allegiance = Superpower.Independent,
-                bounties = 882242
-            };
-            bountyRecord.factionReports.Add( new FactionReport( DateTime.Parse( "2026-05-26T14:10:00Z" ), true,
-                Crime.Assault, "HIP 37722", 882242 ) );
-            crimeMonitor.criminalrecord.Add( bountyRecord );
-
-            line = @"{ ""timestamp"":""2026-05-26T14:14:48Z"", ""event"":""PayFines"", ""Amount"":100000, ""AllFines"":true, ""ShipID"":143 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-
-            Assert.IsFalse( crimeMonitor._handleFinePaidEvent( (FinePaidEvent)events[ 0 ] ) );
-
-            record = crimeMonitor.criminalrecord.FirstOrDefault( r => r.faction == "LOST Industrial Technologies" );
-            Assert.IsNotNull( record );
-            Assert.AreEqual( 882242, record.bounties );
-            Assert.ContainsSingle( r => r.bounty && r.crimeDef != Crime.None, record.factionReports );
-        }
-
-        [TestMethod, DoNotParallelize]
-        public void TestLegacyFinePaidBountyFallbackRequiresUniqueMatch()
-        {
-            crimeMonitor.readRecord( new CrimeMonitorConfiguration() );
-            var firstRecord = new FactionRecord( "First Faction" )
-            {
-                Allegiance = Superpower.Independent,
-                bounties = 100
-            };
-            firstRecord.factionReports.Add( new FactionReport( DateTime.Parse( "2026-05-26T10:00:00Z" ), true,
-                Crime.Assault, "HIP 37722", 100 ) );
-            var secondRecord = new FactionRecord( "Second Faction" )
-            {
-                Allegiance = Superpower.Independent,
-                bounties = 100
-            };
-            secondRecord.factionReports.Add( new FactionReport( DateTime.Parse( "2026-05-26T10:01:00Z" ), true,
-                Crime.Assault, "HIP 37722", 100 ) );
-            crimeMonitor.criminalrecord.Add( firstRecord );
-            crimeMonitor.criminalrecord.Add( secondRecord );
-
-            line = @"{ ""timestamp"":""2026-05-26T10:05:00Z"", ""event"":""PayFines"", ""Amount"":100, ""AllFines"":true, ""ShipID"":143 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-
-            Assert.IsFalse( crimeMonitor._handleFinePaidEvent( (FinePaidEvent)events[ 0 ] ) );
-            Assert.HasCount( 2, crimeMonitor.criminalrecord );
-            Assert.IsTrue( crimeMonitor.criminalrecord.All( r => r.bounties == 100 ) );
-
-            crimeMonitor._RemoveRecord( secondRecord );
-
-            Assert.IsTrue( crimeMonitor._handleFinePaidEvent( (FinePaidEvent)events[ 0 ] ) );
-            Assert.HasCount( 0, crimeMonitor.criminalrecord );
-        }
-
-        [TestMethod, DoNotParallelize]
-        public async Task TestSameSuperpowerBountyAddsToActiveSuperpowerRecord()
-        {
-            crimeMonitor.readRecord( new CrimeMonitorConfiguration() );
-            var empireRecord = new FactionRecord( "Empire" )
-            {
-                Allegiance = Superpower.Empire,
-                bounties = 12000,
-                interstellarBountyFactions = [ "First Imperial Faction" ]
-            };
-            empireRecord.factionReports.Add( new FactionReport( DateTime.Parse( "2026-05-26T10:00:00Z" ), true,
-                Crime.Assault, "Achenar", 12000 ) );
-            var minorRecord = new FactionRecord( "Second Imperial Faction" )
-            {
-                Allegiance = Superpower.Empire
-            };
-            crimeMonitor.criminalrecord.Add( empireRecord );
-            crimeMonitor.criminalrecord.Add( minorRecord );
-
-            line = @"{ ""timestamp"":""2026-05-26T10:05:00Z"", ""event"":""CommitCrime"", ""CrimeType"":""assault"", ""Faction"":""Second Imperial Faction"", ""Victim"":""Target"", ""Bounty"":400 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-
-            await crimeMonitor._handleBountyIncurredEventAsync( (BountyIncurredEvent)events[ 0 ] ).ConfigureAwait( false );
-
-            record = crimeMonitor.criminalrecord.FirstOrDefault( r => r.faction == "Empire" );
-            Assert.IsNotNull( record );
-            Assert.AreEqual( 12400, record.bounties );
-            Assert.Contains( "Second Imperial Faction", record.interstellarBountyFactions );
-            Assert.HasCount( 2, record.bountiesIncurred);
-            Assert.IsNull( crimeMonitor.criminalrecord.FirstOrDefault( r => r.faction == "Second Imperial Faction" ) );
         }
 
         [TestMethod, DoNotParallelize]
@@ -582,30 +426,24 @@ namespace Tests
         {
             crimeMonitor.readRecord( new CrimeMonitorConfiguration() );
 
-            var eventLines = new[]
-            {
-                @"{ ""timestamp"":""2026-06-01T04:00:30Z"", ""event"":""CommitCrime"", ""CrimeType"":""onFoot_carryingIllegalData"", ""Faction"":""The Buurian Protectorate"", ""Fine"":12500 }",
-                @"{ ""timestamp"":""2026-06-01T04:00:39Z"", ""event"":""CommitCrime"", ""CrimeType"":""onFoot_murder"", ""Faction"":""The Buurian Protectorate"", ""Victim"":""Seerat Douglas"", ""Bounty"":1000 }",
-                @"{ ""timestamp"":""2026-06-01T04:00:53Z"", ""event"":""CommitCrime"", ""CrimeType"":""onFoot_murder"", ""Faction"":""The Buurian Protectorate"", ""Victim"":""Garth Cooley"", ""Bounty"":1000 }"
-            };
-
-            foreach ( var eventLine in eventLines )
-            {
-                events = JournalMonitor.ParseJournalEntry( eventLine );
-                Assert.HasCount( 1, events );
-                await crimeMonitor.PreHandleAsync( events[ 0 ] ).ConfigureAwait( false );
-            }
-
-            Assert.AreEqual( 12500, crimeMonitor.criminalrecord.Sum( r => r.fines ) );
-            Assert.AreEqual( 2000, crimeMonitor.criminalrecord.Sum( r => r.bounties ) );
+            var local = new FactionRecord("The Buurian Protectorate") { fines = 12500, bounties = 2000 };
+            local.factionReports.Add(new FactionReport(DateTime.Parse("2026-06-01T04:00:30Z"), false,
+                Crime.Fine, "Local System", 12500));
+            local.factionReports.Add(new FactionReport(DateTime.Parse("2026-06-01T04:00:39Z"), true,
+                Crime.Bounty, "Local System", 2000));
+            var other = new FactionRecord("Other Authority") { bounties = 3000 };
+            other.factionReports.Add(new FactionReport(DateTime.Parse("2026-06-01T04:00:50Z"), true,
+                Crime.Bounty, "Other System", 3000));
+            crimeMonitor.criminalrecord.Add(local);
+            crimeMonitor.criminalrecord.Add(other);
 
             line = @"{ ""timestamp"":""2026-06-01T04:01:39Z"", ""event"":""Resurrect"", ""Option"":""recover"", ""Cost"":14500, ""Bankrupt"":false }";
             events = JournalMonitor.ParseJournalEntry( line );
             Assert.HasCount( 1, events );
             await crimeMonitor.PreHandleAsync( events[ 0 ] ).ConfigureAwait( false );
 
-            Assert.AreEqual( 0, crimeMonitor.criminalrecord.Sum( r => r.fines ) );
-            Assert.AreEqual( 0, crimeMonitor.criminalrecord.Sum( r => r.bounties ) );
+            Assert.IsNull(crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == local.faction));
+            Assert.AreEqual(3000, crimeMonitor.criminalrecord.Single().bounties);
         }
 
         [TestMethod, DoNotParallelize]
@@ -964,73 +802,6 @@ namespace Tests
         }
 
         [TestMethod, DoNotParallelize]
-        public async Task TestDelaineReductionContextTrustsJournalBountyAmount()
-        {
-            var commanderConfig = ConfigService.Instance.commanderConfiguration;
-            commanderConfig.Power = Power.ArchonDelaine;
-            commanderConfig.powerRank = 48;
-            crimeMonitor.readRecord( new CrimeMonitorConfiguration() );
-
-            line = @"{ ""timestamp"":""2026-05-26T14:12:00Z"", ""event"":""FSDJump"", ""StarSystem"":""Delaine Territory"", ""SystemAddress"":670256236121, ""StarPos"":[0,0,0], ""SystemAllegiance"":""Independent"", ""SystemEconomy"":""$economy_None;"", ""SystemSecondEconomy"":""$economy_None;"", ""SystemGovernment"":""$government_None;"", ""SystemSecurity"":""$SYSTEM_SECURITY_high;"", ""Population"":0, ""Body"":""Delaine Territory"", ""BodyID"":0, ""BodyType"":""Star"", ""ControllingPower"":""Archon Delaine"", ""Powers"":[ ""Archon Delaine"" ], ""PowerplayState"":""Stronghold"", ""JumpDist"":1, ""FuelUsed"":1, ""FuelLevel"":1 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-            await crimeMonitor.PreHandleAsync( events[ 0 ] ).ConfigureAwait( false );
-
-            line = @"{ ""timestamp"":""2026-05-26T14:13:00Z"", ""event"":""CommitCrime"", ""CrimeType"":""assault"", ""Faction"":""Delaine Territory Faction"", ""Victim"":""Target"", ""Bounty"":1000 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-            await crimeMonitor.PreHandleAsync( events[ 0 ] ).ConfigureAwait( false );
-
-            record = crimeMonitor.criminalrecord.FirstOrDefault( r => r.faction == "Delaine Territory Faction" );
-            Assert.IsNotNull( record );
-            Assert.AreEqual( 1000, record.bounties );
-            report = record.bountiesIncurred.SingleOrDefault();
-            Assert.IsNotNull( report );
-            Assert.AreEqual( 1000, report.amount );
-
-            var variables = crimeMonitor.GetVariableValues().ToRuntimeValueDictionary();
-            Assert.AreEqual( 1000L, variables[ "bounties" ].Item2 );
-            Assert.AreEqual( 1000, record.basebounties );
-
-            line = @"{ ""timestamp"":""2026-05-26T14:14:00Z"", ""event"":""PayBounties"", ""Amount"":1000, ""Faction"":""Delaine Territory Faction"", ""ShipID"":1, ""BrokerPercentage"":0.000000 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-            await crimeMonitor.PreHandleAsync( events[ 0 ] ).ConfigureAwait( false );
-
-            Assert.IsNull( crimeMonitor.criminalrecord.FirstOrDefault( r => r.faction == "Delaine Territory Faction" ) );
-        }
-
-        [TestMethod, DoNotParallelize]
-        public async Task TestDelaineReductionContextTrustsJournalFineAmount()
-        {
-            var commanderConfig = ConfigService.Instance.commanderConfiguration;
-            commanderConfig.Power = Power.ArchonDelaine;
-            commanderConfig.powerRank = 48;
-            crimeMonitor.readRecord( new CrimeMonitorConfiguration() );
-
-            line = @"{ ""timestamp"":""2026-05-26T14:12:00Z"", ""event"":""FSDJump"", ""StarSystem"":""Delaine Territory"", ""SystemAddress"":670256236121, ""StarPos"":[0,0,0], ""SystemAllegiance"":""Independent"", ""SystemEconomy"":""$economy_None;"", ""SystemSecondEconomy"":""$economy_None;"", ""SystemGovernment"":""$government_None;"", ""SystemSecurity"":""$SYSTEM_SECURITY_high;"", ""Population"":0, ""Body"":""Delaine Territory"", ""BodyID"":0, ""BodyType"":""Star"", ""ControllingPower"":""Archon Delaine"", ""Powers"":[ ""Archon Delaine"" ], ""PowerplayState"":""Stronghold"", ""JumpDist"":1, ""FuelUsed"":1, ""FuelLevel"":1 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-            await crimeMonitor.PreHandleAsync( events[ 0 ] ).ConfigureAwait( false );
-
-            line = @"{ ""timestamp"":""2026-05-26T14:13:00Z"", ""event"":""CommitCrime"", ""CrimeType"":""dockingMinorTresspass"", ""Faction"":""Delaine Territory Faction"", ""Fine"":1000 }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-            await crimeMonitor.PreHandleAsync( events[ 0 ] ).ConfigureAwait( false );
-
-            record = crimeMonitor.criminalrecord.FirstOrDefault( r => r.faction == "Delaine Territory Faction" );
-            Assert.IsNotNull( record );
-            Assert.AreEqual( 1000, record.fines );
-            report = record.finesIncurred.SingleOrDefault();
-            Assert.IsNotNull( report );
-            Assert.AreEqual( 1000, report.amount );
-
-            var variables = crimeMonitor.GetVariableValues().ToRuntimeValueDictionary();
-            Assert.AreEqual( 1000L, variables[ "fines" ].Item2 );
-            Assert.AreEqual( 1000, record.basefines );
-        }
-
-        [TestMethod, DoNotParallelize]
         public void TestJournalAmountJsonDoesNotChangeBaseCrimeValues()
         {
             var json = @"{
@@ -1133,44 +904,5 @@ namespace Tests
         }
 
         // Test that we're able to detect and correct for simple scenarios where a bounty has been converted to an interstellar bounty
-        [TestMethod, DoNotParallelize]
-        public async Task TestCrimeInterstellarFactorsScenario()
-        {
-            var line1 = @"{ ""timestamp"":""2022-01-15T18:37:38Z"", ""event"":""CommitCrime"", ""CrimeType"":""assault"", ""Faction"":""Radio Sidewinder Crew"", ""Victim"":""Jim Grady"", ""Bounty"":100 }";
-            var line2 = @"{ ""timestamp"":""2022-01-15T18:41:31Z"", ""event"":""PayBounties"", ""Amount"":125, ""Faction"":""$faction_Independent;"", ""Faction_Localised"":""Independent"", ""ShipID"":38, ""BrokerPercentage"":25.000000 }";
-
-            // Save original data
-            var data = ConfigService.Instance.crimeMonitorConfiguration;
-
-            // Load a known empty state
-            var config = new CrimeMonitorConfiguration();
-            crimeMonitor.readRecord(config);
-
-            EDDI.Instance.DataProvider = CreateTestDataProvider();
-            FakeSpanshHttpClient.Expect( @"systems/search?json={""filters"":{""minor_faction_presences"":[{""name"":{""value"":[""Radio Sidewinder Crew""]}}]},""size"":500,""page"":0}", Encoding.UTF8.GetString( Properties.Resources.SpanshQueryFactionRadioSidewinderCrew ) );
-            FakeSpanshHttpClient.Expect( "systems/field_values/system_names?q=Tachmetae", @"{""min_max"":[{""id64"":2869977949641,""name"":""Tachmetae"",""x"":-0.59375,""y"":60.6875,""z"":84.71875}],""values"":[""Tachmetae""]}" );
-            FakeSpanshHttpClient.Expect( "dump/2869977949641", Encoding.UTF8.GetString( Properties.Resources.SpanshStarSystemDumpTachmetae ) );
-
-            // Set a bounty with `Radio Sidewinder Crew`
-            events = JournalMonitor.ParseJournalEntry(line1);
-            Assert.HasCount( 1, events );
-            await crimeMonitor._handleBountyIncurredEventAsync( (BountyIncurredEvent)events[ 0 ] ).ConfigureAwait( false );
-            Assert.HasCount( 1, crimeMonitor.criminalrecord );
-            record = crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == "Radio Sidewinder Crew");
-            Assert.IsNotNull(record);
-            Assert.ContainsSingle( r => r.bounty && r.crimeDef != Crime.None, record.factionReports );
-            Assert.AreEqual(100, record.bountiesIncurred.Sum(r => r.amount));
-
-            // Test whether we're able to identify and remove the bounty after it has been converted to an interstellar bounty
-            events = JournalMonitor.ParseJournalEntry(line2);
-            Assert.HasCount( 1, events );
-            crimeMonitor._handleBountyPaidEvent( (BountyPaidEvent)events[ 0 ] );
-            record = crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == "Radio Sidewinder Crew");
-            Assert.IsNull(record);
-            Assert.HasCount( 0, crimeMonitor.criminalrecord );
-
-            // Restore original data
-            ConfigService.Instance.crimeMonitorConfiguration = data;
-        }
     }
 }

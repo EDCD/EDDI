@@ -251,26 +251,6 @@
       "default": true,
       "includes": ".Preferencias; .Runtime"
     },
-    "Bounty incurred": {
-      "name": "Bounty incurred",
-      "description": "Se activa cuando te ponen una recompensa",
-      "enabled": true,
-      "priority": 5,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'bounty')}\r\n{SetState('eddi_context_last_action', 'incur')}\r\n{SetState('eddi_context_bounty_name', event.victim)}\r\n{SetState('eddi_context_bounty_faction', event.faction)}\r\n{SetState('eddi_context_bounty_amount', event.bounty)}\r\n\r\n{set msg to cat(Occasionally(2, \"La facción \"), event.faction, OneOf(\" nos acaba de {OneOf('poner', 'imponer')} \", \" nos ha {OneOf('puesto', 'impuesto')} \", \" acaba de emitir \"), \"una recompensa de \", event.bounty, \" créditos \", Occasionally(2, 'por nuestra cabeza'), \".\")}\r\n\r\n{leeTexto(msg)}",
-      "default": true,
-      "includes": ".Preferencias; .Runtime"
-    },
-    "Bounty paid": {
-      "name": "Bounty paid",
-      "description": "Triggered when you pay a bounty",
-      "enabled": true,
-      "priority": 5,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'bounty')}\r\n{SetState('eddi_context_last_action', 'pay')}\r\n{SetState('eddi_context_fine_amount', event.amount)}\r\n\r\n\r\n{OneOf(\"Recompensa pagada de {Approximate(event.amount)} créditos\",\r\n\"Recompensa de {Approximate(event.amount)} créditos pagada\",\r\n\"Pagada recompensa de {Approximate(event.amount)} créditos\")}.\r\n",
-      "default": true,
-      "includes": null
-    },
     "Bounty redeemed": {
       "name": "Bounty redeemed",
       "description": "Se activa cuando cobras una recompensa (TEST)",
@@ -933,6 +913,24 @@
       "default": true,
       "includes": ".Preferencias; .Runtime"
     },
+    "Crime confirmed": {
+      "name": "Crime confirmed",
+      "description": "Triggered when the journal reports crime confirmation for the listed jurisdictions; the list may be incomplete",
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": null,
+      "default": true
+    },
+    "Crime payoff": {
+      "name": "Crime payoff",
+      "description": "Triggered when the journal reports a jurisdiction-based crime payoff",
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": null,
+      "default": true
+    },
     "Crime report": {
       "name": "Crime report",
       "description": "Informa sobre todas las reclamaciones, multas y recompensas pendientes",
@@ -942,6 +940,15 @@
       "script": "{_ Crime report}\r\n{_ Report on all pending claims, fines, and bounties }\r\n\r\n\r\n{set factions_claims to []}\r\n{set claims_count to 0}\r\n{set factions_fines to []}\r\n{set fines_count to 0}\r\n{set factions_bounties to []}\r\n{set systems_bounties to []}\r\n\r\n{for record in criminalrecord:\r\n    {set faction to FactionDetails(record.faction)}\r\n    {if faction:\r\n        {if record.bounties > 0:\r\n            {set factions_bounties to cat(factions_bounties, [record.faction])}\r\n            {for presence in faction.presences:\r\n                {if find(systems_bounties, presence.systemName) = -1:\r\n                    {set systems_bounties to cat(systems_bounties, [presence.systemName])}\r\n                }\r\n            }\r\n        }\r\n        {if record.fines > 0:\r\n            {set factions_fines to cat(factions_fines, [record.faction])}\r\n        }\r\n        {if record.claims > 0:\r\n            {set factions_claims to cat(factions_claims, [record.faction])}\r\n        }\r\n\r\n        {for report in record.factionReports:\r\n            {if !report.bounty && report.crimeEDName != \"none\":\r\n                {set fines_count to fines_count + 1}\r\n            }\r\n            {if report.crimeEDName = \"none\":\r\n                {set claims_count to claims_count + 1}\r\n            }\r\n        }\r\n    }\r\n}\r\n\r\n{set factions_count to len(factions_bounties)}\r\n{set systems_count to len(systems_bounties)}\r\n\r\n{if factions_count > 0:\r\n    Estás buscado por {factions_count} {if factions_count = 1: facción |else: facciones}\r\n    en {systems_count} {if systems_count = 1: sistema |else: sistemas} por un total de\r\n    {Approximate(bounties)} créditos.\r\n}\r\n\r\n{set factions_count to len(factions_fines)}\r\n{if factions_count > 0:\r\n    Tienes {fines_count} {if fines_count = 1: {set s to \"\"} |else: {set s to \"s\"}} multa{s} pendiente{s} de\r\n    {factions_count} {if factions_count = 1: facción |else: facciones},\r\n    de un total de {Approximate(fines)} créditos.\r\n}\r\n\r\n{set factions_count to len(factions_claims)}\r\n{if factions_count > 0:\r\n    Tienes {claims_count} {if claims_count = 1: recompensa |else: recompensas} sin recoger de\r\n    {factions_count} {if factions_count = 1: facción |else: facciones},\r\n    {if factions_count = 1: de |else: que suman} un total de {Approximate(claims)} créditos.\r\n}",
       "default": true,
       "includes": null
+    },
+    "Crime reported": {
+      "name": "Crime reported",
+      "description": "Triggered when a crime is reported with jurisdiction-specific liabilities",
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": null,
+      "default": true
     },
     "Damage check": {
       "name": "Damage check",
@@ -1220,26 +1227,6 @@
       "priority": 3,
       "responder": true,
       "script": null,
-      "default": true,
-      "includes": null
-    },
-    "Fine incurred": {
-      "name": "Fine incurred",
-      "description": "Se activa cuando se le impone una multa",
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\n{SetState('eddi_context_last_subject', 'fine')}\n{SetState('eddi_context_last_action', 'incur')}\n{SetState('eddi_context_fine_name', event.victim)}\n{SetState('eddi_context_fine_faction', event.faction)}\n{SetState('eddi_context_fine_amount', event.fine)}\n\n{OneOf ('Se nos ha impuesto una multa de {event.fine} créditos de la facción {event.faction}','la facción {event.faction} nos ha impuesto una multa de {event.fine} créditos')}.",
-      "default": true,
-      "includes": null
-    },
-    "Fine paid": {
-      "name": "Fine paid",
-      "description": "Se activa cuando se paga una multa",
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fine')}\r\n{SetState('eddi_context_last_action', 'pay')}\r\n{SetState('eddi_context_fine_amount', event.amount)}\r\n\r\nPagada multa de {event.amount} créditos.\r\n{InvokeScript(FinesBounties_Delete)}",
       "default": true,
       "includes": null
     },

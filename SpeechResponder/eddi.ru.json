@@ -200,24 +200,6 @@
       "name": "Bounty awarded",
       "description": "Triggered when you are awarded a bounty"
     },
-    "Bounty incurred": {
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'bounty')}\r\n{SetState('eddi_context_last_action', 'incur')}\r\n{SetState('eddi_context_bounty_name', event.victim)}\r\n{SetState('eddi_context_bounty_faction', event.faction)}\r\n{SetState('eddi_context_bounty_amount', event.bounty)}\r\n{SetState(\"eddi_context_criminal_record_change\", true)}\r\n\r\nBounty {OneOf('received', 'incurred', 'issued against you', 'placed on your head')} for {event.crime}.",
-      "default": true,
-      "name": "Bounty incurred",
-      "description": "Triggered when you incur a bounty"
-    },
-    "Bounty paid": {
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'bounty')}\r\n{SetState('eddi_context_last_action', 'pay')}\r\n{SetState('eddi_context_fine_amount', event.amount)}\r\n\r\n\r\nPaid bounty of {Approximate(event.amount)} credits.",
-      "default": true,
-      "name": "Bounty paid",
-      "description": "Triggered when you pay a bounty"
-    },
     "Bounty redeemed": {
       "enabled": true,
       "priority": 3,
@@ -821,6 +803,26 @@
       "name": "Crime check system",
       "description": "Check claims, fines & bounties related to the current system"
     },
+    "Crime confirmed": {
+      "name": "Crime confirmed",
+      "description": "Triggered when the journal reports crime confirmation for the listed jurisdictions; the list may be incomplete",
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": null,
+      "default": true
+    },
+    "Crime payoff": {
+      "name": "Crime payoff",
+      "description": "Triggered when the journal reports a jurisdiction-based crime payoff",
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": null,
+      "defaultValue": null,
+      "default": true,
+      "includes": ""
+    },
     "Crime report": {
       "enabled": true,
       "priority": 3,
@@ -829,6 +831,17 @@
       "default": true,
       "name": "Crime report",
       "description": "Report on all pending claims, fines, and bounties"
+    },
+    "Crime reported": {
+      "name": "Crime reported",
+      "description": "Triggered when a crime is reported with jurisdiction-specific liabilities",
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": null,
+      "defaultValue": null,
+      "default": true,
+      "includes": ""
     },
     "Damage check": {
       "enabled": true,
@@ -1076,24 +1089,6 @@
       "default": true,
       "name": "File Header",
       "description": "Triggered when the file header is read"
-    },
-    "Fine incurred": {
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fine')}\r\n{SetState('eddi_context_last_action', 'incur')}\r\n{SetState('eddi_context_fine_name', event.victim)}\r\n{SetState('eddi_context_fine_faction', event.faction)}\r\n{SetState('eddi_context_fine_amount', event.fine)}\r\n{SetState(\"eddi_context_criminal_record_change\", true)}\r\n\r\nFine {OneOf('assigned', 'received', 'incurred', 'issued against you')} for {event.crime}.",
-      "default": true,
-      "name": "Fine incurred",
-      "description": "Triggered when you incur a fine"
-    },
-    "Fine paid": {
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fine')}\r\n{SetState('eddi_context_last_action', 'pay')}\r\n{SetState('eddi_context_fine_amount', event.amount)}\r\n\r\n\r\nPaid fine of {Approximate(event.amount)} credits.",
-      "default": true,
-      "name": "Fine paid",
-      "description": "Triggered when you pay a fine"
     },
     "Flight assist": {
       "enabled": true,

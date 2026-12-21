@@ -17,6 +17,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * Removed the `Claim` status for missions.
       * Added a separate `claimable` boolean that is set to true when EDDI has gathered evidence demonstrating that the mission is claimable.
       * Added `progress` and `progressKnown` fields to indicate the current progress of the mission and whether progress evidence is gatherable via EDDI's mission progress tracking.
+    * Updated crime events and removed obsolete crime events. ATTN: Create a back-up of your personality if you wish to retain copies of obsoleted scripts for reference.
     * Updated star and planet probability distributions. 
       * Probability variables remain percentages of comparable bodies with a recorded value this low or lower, including equal values. Existing orbital and rotational period probabilities continue to compare the reported numbers: -10 is lower than -2, although a ten-day cycle takes longer than a two-day cycle.
       * Fixed legacy rounding that could turn valid probabilities below 1% into whole numbers (0 or 1), preventing low-probability reports or threshold checks from matching. Probabilities now retain their calculated precision, so custom scripts using zero checks, exact values, strict thresholds, or direct numeric output may behave differently. Use `defined(...)` to check availability; zero is a valid percentage.
@@ -26,6 +27,13 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * Corrected axial-tilt unit conversion, stellar semi-major-axis/tilt distribution units, and planetary inclination normalization; refresh or rescan affected bodies before comparing old and new valuations.
     * Various bug fixes from telemetry.
   * Events
+    * `Bounty incurred` removed - replaced by `Crime reported` and `Crime confirmed`.
+    * `Bounty paid` removed - replaced by `Crime payoff`.
+    * `Crime confirmed` added, triggered when the journal reports crime confirmation for the listed jurisdictions; the list may be incomplete. 
+    * `Crime payoff` added, triggered when the journal reports a jurisdiction-based crime payoff.
+    * `Crime reported` added, triggered when a crime is reported with jurisdiction-specific liabilities. 
+    * `Fine incurred` removed - replaced by `Crime reported` and `Crime confirmed`.
+    * `Fine paid` removed - replaced by `Crime payoff`.
     * `Game mode changed` added, triggered when joining or leaving an Operation or CQC combat.
     * `Vessel launched` updated to add new field `loadoutDescription`.
   * Material Monitor
@@ -41,6 +49,8 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Body report` updated to fix a syntax error dealing with a body's rotation period (#2863) (Thanks to @philippe015), and to add optional reporting for orbital period, mass, radius, density, and temperature.
       * `Body report summary` updated to fix a syntax error dealing with a body's rotation period and with ring descriptions. (#2863) (Thanks to @philippe015)
       * `Book transport` default script added.
+      * `Bounty incurred` removed - replaced by `Crime reported` and `Crime confirmed`.
+      * `Bounty paid` removed - replaced by `Crime payoff`.
       * `Cancel transport` default script added.
       * `Carrier jump engaged` updated to use the event variables `event.originId64` and `event.id64` for describing changes to the galactic region.
       * `Cockpit breached` updated to align tone with the rest of the default personality.
@@ -48,9 +58,14 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Commodity collected` updated to invoke `Corrosive cargo check`.
       * `Commodity purchased` updated to invoke `Corrosive cargo check`.
       * `Corrosive cargo check` added.
+      * `Crime confirmed` added.
+      * `Crime payoff` added.
+      * `Crime reported` added.
       * `Discovery scan` updated to support multiple planetary vehicle hangar types. 
       * `Disembark` updated to optionally provide a short briefing when disembarking to the surface of a planetary body. 
       * `Dropship deployment` default script added.
+      * `Fine incurred` removed - replaced by `Crime reported` and `Crime confirmed`.
+      * `Fine paid` removed - replaced by `Crime payoff`.
       * `FSD engaged` updated to use explicit `departuresystem` and `arrivalsystem` variables for clearer jump context and to pass an explicit `arrivalsystem` allegiance into the `Honorific` script invocation (#2854).
       * `Honorific` updated to allow an `allegiance` optional argument to be passed during invocation (#2854).
       * `Limpet check` updated for grammar.

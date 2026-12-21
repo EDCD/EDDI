@@ -94,6 +94,8 @@ namespace EddiSpeechResponder
 
         private static readonly string[] obsoleteScriptKeys =
         [
+            "Bounty incurred", // Replaced by "Crime reported" and "Crime confirmed" scripts
+            "Bounty paid", // Replaced by "Crime payoff" script
             "Combat promotion", // Replaced by "Commander promotion" script
             "Crew member role change", // This name is mismatched to the key (should be "changed"), so EDDI couldn't match the script name to the .json key correctly. The default script has been corrected.
             "Empire promotion", // Replaced by "Commander promotion" script
@@ -102,6 +104,8 @@ namespace EddiSpeechResponder
             "Federation promotion", // Replaced by "Commander promotion" script
             "Fighter docked", // Replaced by "Vessel docked"
             "Fighter launched", // Replaced by "Vessel launched"
+            "Fine incurred", // Replaced by "Crime reported" and "Crime confirmed" scripts
+            "Fine paid", // Replaced by "Crime payoff" script
             "Game mode change", // Replaced by "Game mode changed"
             "Jumping", // Replaced by "FSD engaged" script
             "List launchbays", // Replaced by "Launchbay report" script

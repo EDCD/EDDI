@@ -602,6 +602,9 @@ namespace EddiJournalMonitor
                             case "CrewHire":
                                 handled = CrewHiredEvent.Handle( timestamp, line, data, ref events, fromLogLoad );
                                 break;
+                            case "CrimeBountyPayoff":
+                                handled = CrimePayoffEvent.Handle( timestamp, line, data, ref events, fromLogLoad );
+                                break;
                             case "EngineerContribution":
                                 handled = EngineerContributedEvent.Handle( timestamp, line, data, ref events, fromLogLoad );
                                 break;
@@ -736,12 +739,6 @@ namespace EddiJournalMonitor
                                 break;
                             case "Outfitting":
                                 handled = OutfittingEvent.Handle( timestamp, data, ref events, fromLogLoad );
-                                break;
-                            case "PayBounties":
-                                handled = BountyPaidEvent.Handle( timestamp, line, data, ref events, fromLogLoad );
-                                break;
-                            case "PayFines":
-                                handled = FinePaidEvent.Handle( timestamp, line, data, ref events, fromLogLoad );
                                 break;
                             case "RedeemVoucher":
                                 {
@@ -1729,35 +1726,7 @@ namespace EddiJournalMonitor
                                 handled = true;
                                 break;
                             case "CommitCrime":
-                                {
-                                    object val;
-                                    var crimetype = JsonParsing.getString(data, "CrimeType");
-                                    var faction = EventParsing.FactionName(data, "Faction");
-                                    var victim = JsonParsing.getString(data, "Victim");
-
-                                    if (!string.IsNullOrEmpty(JsonParsing.getString(data, "Victim_Localised")))
-                                    {
-                                        // This is an NPC with a symbolic name
-                                        victim = NpcAuthorityShip.EDNameExists(victim)
-                                            ? NpcAuthorityShip.FromEDName(victim)?.localizedName
-                                            : JsonParsing.getString(data, "Victim_Localised");
-                                    }
-
-                                    // Might be a fine or a bounty
-                                    if (data.ContainsKey("Fine"))
-                                    {
-                                        data.TryGetValue("Fine", out val);
-                                        var fine = (long)val;
-                                        events.Add(new FineIncurredEvent(timestamp, crimetype, faction, victim, fine) { raw = line, fromLoad = fromLogLoad });
-                                    }
-                                    else
-                                    {
-                                        data.TryGetValue("Bounty", out val);
-                                        var bounty = (long)val;
-                                        events.Add(new BountyIncurredEvent(timestamp, crimetype, faction, victim, bounty) { raw = line, fromLoad = fromLogLoad });
-                                    }
-                                }
-                                handled = true;
+                                handled = CrimeReportedEvent.Handle( timestamp, line, data, ref events, fromLogLoad );
                                 break;
                             case "CrewLaunchFighter":
                                 {
@@ -1802,6 +1771,9 @@ namespace EddiJournalMonitor
                                     events.Add(new CrewMemberLeftEvent(timestamp, member, telepresence) { raw = line, fromLoad = fromLogLoad });
                                 }
                                 handled = true;
+                                break;
+                            case "CrimeConfirm":
+                                handled = CrimeConfirmedEvent.Handle( timestamp, line, data, ref events, fromLogLoad );
                                 break;
                             case "DatalinkScan":
                                 {

@@ -200,24 +200,6 @@
       "name": "Bounty awarded",
       "description": "Triggered when you are awarded a bounty"
     },
-    "Bounty incurred": {
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'bounty')}\r\n{SetState('eddi_context_last_action', 'incur')}\r\n{SetState('eddi_context_bounty_name', event.victim)}\r\n{SetState('eddi_context_bounty_faction', event.faction)}\r\n{SetState('eddi_context_bounty_amount', event.bounty)}\r\n{SetState(\"eddi_context_criminal_record_change\", true)}\r\n\r\nBounty {OneOf('received', 'incurred', 'issued against you', 'placed on your head')} for {event.crime}.",
-      "default": true,
-      "name": "Bounty incurred",
-      "description": "Triggered when you incur a bounty"
-    },
-    "Bounty paid": {
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'bounty')}\r\n{SetState('eddi_context_last_action', 'pay')}\r\n{SetState('eddi_context_fine_amount', event.amount)}\r\n\r\n\r\nPaid bounty of {Approximate(event.amount)} credits.",
-      "default": true,
-      "name": "Bounty paid",
-      "description": "Triggered when you pay a bounty"
-    },
     "Bounty redeemed": {
       "enabled": true,
       "priority": 3,
@@ -821,6 +803,24 @@
       "name": "Crime check system",
       "description": "Check claims, fines & bounties related to the current system"
     },
+    "Crime confirmed": {
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": "{_ Only listed jurisdictions are covered; confirmation amounts are not new offences or a complete balance snapshot. }\r\n{SetState('eddi_context_last_subject', 'crime')}\r\n{SetState('eddi_context_last_action', 'confirm')}\r\n{set fines to []}\r\n{set bounties to []}\r\n{set otherIssuers to []}\r\n{set unnamedConfirmation to 0}\r\n{for jurisdiction in event.jurisdictions:\r\n    {set issuer to jurisdiction.name}\r\n    {if jurisdiction.localizedname: {set issuer to jurisdiction.localizedname}}\r\n    {set fromIssuer to \"\"}\r\n    {if issuer: {set fromIssuer to cat(\" from \", issuer)}}\r\n    {set hasAmount to 0}\r\n    {if jurisdiction.confirmedfine > 0:\r\n        {set fines to cat(fines, [cat(Approximate(jurisdiction.confirmedfine), \" credits\", fromIssuer)])}\r\n        {set hasAmount to 1}\r\n    }\r\n    {if jurisdiction.confirmedbounty > 0:\r\n        {set bounties to cat(bounties, [cat(Approximate(jurisdiction.confirmedbounty), \" credits\", fromIssuer)])}\r\n        {set hasAmount to 1}\r\n    }\r\n    {if !hasAmount:\r\n        {if issuer: {set otherIssuers to cat(otherIssuers, [issuer])}\r\n        |else: {set unnamedConfirmation to 1}}\r\n    }\r\n}\r\n{if len(fines) > 0:\r\n    {if len(fines) = 1: Fine confirmed: |else: Fines confirmed:} {List(fines)}.\r\n}\r\n{if len(bounties) > 0:\r\n    {if len(bounties) = 1: Bounty confirmed: |else: Bounties confirmed:} {List(bounties)}.\r\n}\r\n{if len(otherIssuers) > 0: Crime confirmed with {List(otherIssuers)}.}\r\n{if unnamedConfirmation || len(event.jurisdictions) = 0: Crime confirmed.}",
+      "default": true,
+      "name": "Crime confirmed",
+      "description": "Triggered when the journal reports crime confirmation for the listed jurisdictions; the list may be incomplete"
+    },
+    "Crime payoff": {
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": "{_ Crime payoff jurisdictions share identity fields; their event-specific fields are fine, bounty, and crimetier. Confirmation amounts and offence flags belong to other events. }\r\n{_ Do not infer paid amounts, remaining balances, or unlisted jurisdictions. }\r\n{SetState('eddi_context_last_subject', 'crime')}\r\n{SetState('eddi_context_last_action', 'pay')}\r\n{set jurisdictions to []}\r\n{for jurisdiction in event.jurisdictions:\r\n    {set issuer to jurisdiction.name}\r\n    {if jurisdiction.localizedname: {set issuer to jurisdiction.localizedname}}\r\n    {if issuer && find(jurisdictions, issuer) < 0:\r\n        {set jurisdictions to cat(jurisdictions, [issuer])}\r\n    }\r\n}\r\nCrime payment processed{if event.maxtierpaidoff > 0: through crime tier {event.maxtierpaidoff}}{if len(jurisdictions) > 0: for {List(jurisdictions)}}.",
+      "default": true,
+      "name": "Crime payoff",
+      "description": "Triggered when the journal reports a jurisdiction-based crime payoff"
+    },
     "Crime report": {
       "enabled": true,
       "priority": null,
@@ -829,6 +829,15 @@
       "default": true,
       "name": "Crime report",
       "description": "Report on all pending claims, fines, and bounties"
+    },
+    "Crime reported": {
+      "enabled": true,
+      "priority": 3,
+      "responder": true,
+      "script": "{_ Preferences }\r\n{set unconfirmedCrimes to 1} {_ Set to 1 to announce unconfirmed crimes }\r\n\r\n{_ Announce the offence once; only confirmed liabilities receive financial detail. Amounts are not accumulated balances. }\r\n{SetState('eddi_context_last_subject', 'crime')}\r\n{SetState('eddi_context_last_action', 'recorded')}\r\n{if len(event.jurisdictions) > 0:\r\n    {set hasConfirmed to 0}\r\n    {set fines to []}\r\n    {set bounties to []}\r\n    {for jurisdiction in event.jurisdictions:\r\n        {if jurisdiction.confirmed:\r\n            {set hasConfirmed to 1}\r\n            {set issuer to jurisdiction.name}\r\n            {if jurisdiction.localizedname: {set issuer to jurisdiction.localizedname}}\r\n            {set fromIssuer to \"\"}\r\n            {if issuer: {set fromIssuer to cat(\" from \", issuer)}}\r\n            {if jurisdiction.fine > 0:\r\n                {set fines to cat(fines, [cat(Approximate(jurisdiction.fine), \" credits\", fromIssuer)])}\r\n            }\r\n            {if jurisdiction.bounty > 0:\r\n                {set bounties to cat(bounties, [cat(Approximate(jurisdiction.bounty), \" credits\", fromIssuer)])}\r\n            }\r\n        }\r\n    }\r\n    {if hasConfirmed:\r\n        {if event.crime: Crime reported: {event.crime}. |else: Crime reported.}\r\n    |else:\r\n        {_ The game announces unconfirmed bounties so this is optional. }\r\n        {if unconfirmedCrimes: \r\n            {if event.crime: Unconfirmed crime: {event.crime}. |else: Unconfirmed crime reported.}\r\n        }\r\n    }\r\n    {if len(fines) > 0:\r\n        {if len(fines) = 1: Confirmed fine: |else: Confirmed fines:} {List(fines)}.\r\n    }\r\n    {if len(bounties) > 0:\r\n        {if len(bounties) = 1: Confirmed bounty: |else: Confirmed bounties:} {List(bounties)}.\r\n    }\r\n}",
+      "default": true,
+      "name": "Crime reported",
+      "description": "Triggered when a crime is reported with jurisdiction-specific liabilities"
     },
     "Damage check": {
       "enabled": true,
@@ -1076,24 +1085,6 @@
       "default": true,
       "name": "File Header",
       "description": "Triggered when the file header is read"
-    },
-    "Fine incurred": {
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fine')}\r\n{SetState('eddi_context_last_action', 'incur')}\r\n{SetState('eddi_context_fine_name', event.victim)}\r\n{SetState('eddi_context_fine_faction', event.faction)}\r\n{SetState('eddi_context_fine_amount', event.fine)}\r\n{SetState(\"eddi_context_criminal_record_change\", true)}\r\n\r\nFine {OneOf('assigned', 'received', 'incurred', 'issued against you')} for {event.crime}.",
-      "default": true,
-      "name": "Fine incurred",
-      "description": "Triggered when you incur a fine"
-    },
-    "Fine paid": {
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": "{_ Context }\r\n{SetState('eddi_context_last_subject', 'fine')}\r\n{SetState('eddi_context_last_action', 'pay')}\r\n{SetState('eddi_context_fine_amount', event.amount)}\r\n\r\n\r\nPaid fine of {Approximate(event.amount)} credits.",
-      "default": true,
-      "name": "Fine paid",
-      "description": "Triggered when you pay a fine"
     },
     "Flight assist": {
       "enabled": true,
