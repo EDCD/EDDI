@@ -545,11 +545,11 @@ namespace EddiDataDefinitions
         public static readonly Module Hpt_CloudScanner_Size0_Class3 = new( "Hpt_CloudScanner_Size0_Class3", "FrameShiftWakeScanner", 0, "C", 121900);
         public static readonly Module Hpt_CloudScanner_Size0_Class4 = new( "Hpt_CloudScanner_Size0_Class4", "FrameShiftWakeScanner", 0, "B", 365700);
         public static readonly Module Hpt_CloudScanner_Size0_Class5 = new( "Hpt_CloudScanner_Size0_Class5", "FrameShiftWakeScanner", 0, "A", 1097100);
-        public static readonly Module Hpt_CrimeScanner_Size0_Class1 = new( "Hpt_CrimeScanner_Size0_Class1", "KillWarrantScanner", 0, "E", 13540);
-        public static readonly Module Hpt_CrimeScanner_Size0_Class2 = new( "Hpt_CrimeScanner_Size0_Class2", "KillWarrantScanner", 0, "D", 40630);
-        public static readonly Module Hpt_CrimeScanner_Size0_Class3 = new( "Hpt_CrimeScanner_Size0_Class3", "KillWarrantScanner", 0, "C", 121900);
-        public static readonly Module Hpt_CrimeScanner_Size0_Class4 = new( "Hpt_CrimeScanner_Size0_Class4", "KillWarrantScanner", 0, "B", 365700);
-        public static readonly Module Hpt_CrimeScanner_Size0_Class5 = new( "Hpt_CrimeScanner_Size0_Class5", "KillWarrantScanner", 0, "A", 1097100);
+        [Obsolete("Removed from the game, no longer available to equip or purchase")] public static readonly Module Hpt_CrimeScanner_Size0_Class1 = new( "Hpt_CrimeScanner_Size0_Class1", "KillWarrantScanner", 0, "E", 13540);
+        [Obsolete("Removed from the game, no longer available to equip or purchase")] public static readonly Module Hpt_CrimeScanner_Size0_Class2 = new( "Hpt_CrimeScanner_Size0_Class2", "KillWarrantScanner", 0, "D", 40630);
+        [Obsolete("Removed from the game, no longer available to equip or purchase")] public static readonly Module Hpt_CrimeScanner_Size0_Class3 = new( "Hpt_CrimeScanner_Size0_Class3", "KillWarrantScanner", 0, "C", 121900);
+        [Obsolete("Removed from the game, no longer available to equip or purchase")] public static readonly Module Hpt_CrimeScanner_Size0_Class4 = new( "Hpt_CrimeScanner_Size0_Class4", "KillWarrantScanner", 0, "B", 365700);
+        [Obsolete("Removed from the game, no longer available to equip or purchase")] public static readonly Module Hpt_CrimeScanner_Size0_Class5 = new( "Hpt_CrimeScanner_Size0_Class5", "KillWarrantScanner", 0, "A", 1097100);
         public static readonly Module Int_StellarBodyDiscoveryScanner_Standard = new( "Int_StellarBodyDiscoveryScanner_Standard", "BasicDiscoveryScanner", 1, "E", 1000);
         public static readonly Module Int_StellarBodyDiscoveryScanner_Intermediate = new( "Int_StellarBodyDiscoveryScanner_Intermediate", "IntermediateDiscoveryScanner", 1, "D", 505000);
         public static readonly Module Int_StellarBodyDiscoveryScanner_Advanced = new( "Int_StellarBodyDiscoveryScanner_Advanced", "AdvancedDiscoveryScanner", 1, "C", 1545000);
