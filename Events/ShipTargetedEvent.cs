@@ -1,4 +1,4 @@
-﻿using EddiDataDefinitions;
+using EddiDataDefinitions;
 using System;
 using System.Collections.Generic;
 using Utilities;
@@ -17,7 +17,6 @@ namespace EddiEvents
         string faction,
         Power power,
         LegalStatus legalstatus,
-        int? bounty,
         decimal? shieldhealth,
         decimal? hullhealth,
         string subsystem,
@@ -25,54 +24,72 @@ namespace EddiEvents
         : Event( timestamp, NAME )
     {
         public const string NAME = "Ship targeted";
-        public const string DESCRIPTION = "Triggered when the player selects a non-Thargoid target";
+        public const string DESCRIPTION = "Triggered when a non-Thargoid ship target is selected, updated, or deselected.";
         public static readonly string[] SAMPLES =
         [
-            "{ \"timestamp\":\"2020-05-16T08:14:36Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"sidewinder\", \"ScanStage\":0 }",
-            "{ \"timestamp\":\"2020-05-16T08:14:37Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"sidewinder\", \"ScanStage\":1, \"PilotName\":\"$npc_name_decorate:#name=Noni Ryder;\", \"PilotName_Localised\":\"Noni Ryder\", \"PilotRank\":\"Mostly Harmless\" }",
-            "{ \"timestamp\":\"2020-05-16T08:14:39Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"sidewinder\", \"ScanStage\":2, \"PilotName\":\"$npc_name_decorate:#name=Noni Ryder;\", \"PilotName_Localised\":\"Noni Ryder\", \"PilotRank\":\"Mostly Harmless\", \"ShieldHealth\":100.000000, \"HullHealth\":100.000000 }",
-            "{ \"timestamp\":\"2020-05-16T08:14:45Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"sidewinder\", \"ScanStage\":3, \"PilotName\":\"$npc_name_decorate:#name=Noni Ryder;\", \"PilotName_Localised\":\"Noni Ryder\", \"PilotRank\":\"Mostly Harmless\", \"ShieldHealth\":100.000000, \"HullHealth\":100.000000, \"Faction\":\"Balante Jet Posse\", \"LegalStatus\":\"Wanted\", \"Bounty\":1642 }",
-            "{ \"timestamp\":\"2018-05-09T23:19:49Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"adder\", \"ScanStage\":3, \"PilotName\":\"$npc_name_decorate:#name=Phoenix;\", \"PilotName_Localised\":\"Phoenix\", \"PilotRank\":\"Competent\", \"ShieldHealth\":100.000000, \"HullHealth\":100.000000, \"Faction\":\"Union Cosmos\", \"LegalStatus\":\"Lawless\", \"Subsystem\":\"$int_powerplant_size3_class3_name;\", \"Subsystem_Localised\":\"Power Plant\", \"SubsystemHealth\":100.000000}"
+            "{ \"timestamp\":\"2026-12-21T00:42:49Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"eagle\", \"ScanStage\":0 }",
+            "{ \"timestamp\":\"2026-12-21T00:42:49Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"eagle\", \"ScanStage\":1, \"Faction\":\"Apinayimas Gold Camorra\" }",
+            "{ \"timestamp\":\"2026-12-13T06:00:57Z\",\"event\":\"ShipTargeted\",\"TargetLocked\":true,\"Ship\":\"krait_light\",\"Ship_Localised\":\"Krait Phantom\",\"ScanStage\":2,\"ShieldHealth\":100.0,\"HullHealth\":100.0,\"Faction\":\"Partnership of Luluwala\",\"LegalStatus\":\"Hunter\",\"LocalUnconfirmedFactionFine\":0,\"LocalUnconfirmedFactionBounty\":0,\"LocalUnconfirmedPowerFine\":0,\"LocalUnconfirmedPowerBounty\":0}",
+            "{ \"timestamp\":\"2026-12-13T04:42:12Z\",\"event\":\"ShipTargeted\",\"TargetLocked\":true,\"Ship\":\"anaconda\",\"ScanStage\":3,\"PilotName\":\"$npc_name_decorate:#name=leo finley;\",\"PilotName_Localised\":\"leo finley\",\"PilotRank\":\"Deadly\",\"ShieldHealth\":100.0,\"HullHealth\":100.0,\"Faction\":\"CPC 22 212 Partnership\",\"LegalStatus\":\"Hunter\",\"GlobalFine\":6000,\"GlobalBounty\":662100,\"LocalUnconfirmedFactionFine\":5400,\"LocalUnconfirmedFactionBounty\":0,\"LocalUnconfirmedPowerFine\":600,\"LocalUnconfirmedPowerBounty\":0}",
+            "{ \"timestamp\":\"2026-12-21T06:03:29Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"eagle\", \"ScanStage\":3, \"PilotName\":\"$ShipName_Police_Independent;\", \"PilotName_Localised\":\"System Authority Vessel\", \"PilotRank\":\"Dangerous\", \"ShieldHealth\":100.000000, \"HullHealth\":100.000000, \"Faction\":\"The Sovereign Justice Collective\", \"LegalStatus\":\"Unknown\", \"GlobalFine\":0, \"GlobalBounty\":0, \"LocalUnconfirmedFactionFine\":0, \"LocalUnconfirmedFactionBounty\":0, \"LocalUnconfirmedPowerFine\":0, \"LocalUnconfirmedPowerBounty\":0, \"Subsystem\":\"$hpt_slugshot_fixed_small_name;\", \"Subsystem_Localised\":\"Frag Cannon\", \"SubsystemHealth\":100.000000 }"
         ];
 
-        [PublicAPI("True when a ship has been targeted. False when a target has been lost/deselected")]
+        [PublicAPI( "True when a ship has been targeted. False when a target has been lost/deselected" ) ]
         public bool targetlocked { get; private set; } = targetlocked;
 
-        [ PublicAPI( "the model of the ship" ) ]
+        [PublicAPI( "the model of the target's ship" ) ]
         public string ship => FighterDef != null ? FighterDef.localizedName : ShipDef?.model;
 
-        [PublicAPI("the stage of the ship scan (e.g. 0, 1, 2, or 3)")]
+        [PublicAPI( "The stage of the scan (0, 1, 2, or 3). Different stages provide different information about the target.")]
         public int? scanstage { get; private set; } = scanstage;
 
-        [PublicAPI("The name of the pilot (at scan state 1+)")]
-        public string name { get; private set; } = name;
-
-        [PublicAPI( "The rank of the pilot (at scan state 1+)" )]
-        public string rank => CombatRank?.localizedName;
-
-        [PublicAPI( "The health of the shields (at scan state 2+)" )]
-        public decimal? shieldhealth { get; private set; } = shieldhealth;
-
-        [PublicAPI( "The health of the hull (at scan state 2+)" )]
-        public decimal? hullhealth { get; private set; } = hullhealth;
-
-        [PublicAPI( "The faction of the pilot (at scan state 3)" )]
+        [PublicAPI( "The faction of the target pilot, when available (at scan state 1+)" )]
         public string faction { get; private set; } = faction;
 
-        [PublicAPI( "The aligned power of the pilot (if player is pledged) (at scan state 3)" )]
+        [PublicAPI( "The name of the target pilot, when available (at scan state 1+)" ) ]
+        public string name { get; private set; } = name;
+
+        [PublicAPI( "The aligned power of the target pilot, when available (at scan state 1+)" )]
         public string power => (Power ?? Power.None)?.localizedName;
 
-        [PublicAPI( "The legal status of the pilot (at scan state 3)" )]
+        [PublicAPI( "The rank of the target pilot, when available (at scan state 1+)" ) ]
+        public string rank => CombatRank?.localizedName;
+
+        [PublicAPI( "The health of the target's hull, when available (at scan stage 2+)" ) ]
+        public decimal? hullhealth { get; private set; } = hullhealth;
+
+        [PublicAPI( "The legal status of the target pilot, when available (at scan stage 2+)" )]
         public string legalstatus => LegalStatus?.localizedName;
 
-        [PublicAPI( "The bounty being offered by system authorities for destruction of the ship (at scan state 3)" )]
-        public int? bounty { get; private set; } = bounty;
+        [PublicAPI( "The health of the target's shields, when available (at scan stage 2+)" )]
+        public decimal? shieldhealth { get; private set; } = shieldhealth;
 
-        [ PublicAPI( "The subsystem targeted (at scan state 3)" ) ]
+        [ PublicAPI( "The subsystem targeted, when reported (at scan stage 3+ and when targeting a subsystem)" )]
         public string subsystem { get; private set; } = subsystem;
 
-        [PublicAPI( "The health of the subsystem targeted (at scan state 3)" )]
+        [PublicAPI( "The health of the subsystem targeted, when available (at scan stage 3+ and when targeting a subsystem)" ) ]
         public decimal? subsystemhealth { get; private set; } = subsystemhealth;
+
+        [PublicAPI( "The sum of the global and local unconfirmed bounty amounts reported in this update. May be incomplete when an amount is omitted, including global bounty at scan stage 2." )]
+        public decimal? bounty => Target.SumReportedBounties( globalbounty, localfactionbounty, localpowerbounty );
+
+        [PublicAPI("The target's global unpaid fines, when available (may be omitted for scan stage 2)") ]
+        public decimal? globalfine { get; private set; }
+
+        [PublicAPI( "The target's global bounty, when available (may be omitted for scan stage 2)") ]
+        public decimal? globalbounty { get; private set; }
+
+        [PublicAPI("The target's local unconfirmed faction fine, when available")]
+        public decimal? localfactionfine { get; private set; }
+
+        [PublicAPI("The target's local unconfirmed faction bounty, when available")]
+        public decimal? localfactionbounty { get; private set; }
+
+        [PublicAPI("The target's local unconfirmed power fine, when available")]
+        public decimal? localpowerfine { get; private set; }
+
+        [PublicAPI("The target's local unconfirmed power bounty, when available")]
+        public decimal? localpowerbounty { get; private set; }
 
         // Not intended to be user facing
 
@@ -124,6 +141,8 @@ namespace EddiEvents
                     ? NpcAuthorityShip.FromEDName( name )?.localizedName
                     : JsonParsing.getString( data, "PilotName_Localised" );
             }
+            var faction = JsonParsing.getString(data, "Faction");
+            var power = Power.FromEDName(JsonParsing.getString(data, "Power"));
 
             // Sometimes we don't get a localized name when we ought to.
             // Strip out any remaining unlocalized content in the name.
@@ -141,12 +160,9 @@ namespace EddiEvents
             // Scan stage >= 2
             var shieldHealth = JsonParsing.getOptionalDecimal(data, "ShieldHealth");
             var hullHealth = JsonParsing.getOptionalDecimal(data, "HullHealth");
+            var legalStatus = LegalStatus.FromEDName(JsonParsing.getString(data, "LegalStatus"));
 
             // Scan stage >= 3
-            var faction = JsonParsing.getString(data, "Faction");
-            var legalStatus = LegalStatus.FromEDName(JsonParsing.getString(data, "LegalStatus"));
-            var power = Power.FromEDName(JsonParsing.getString(data, "Power"));
-            var bounty = JsonParsing.getOptionalInt(data, "Bounty");
             string subsystemName = null;
             decimal? subSystemHealth = null;
             if ( data.ContainsKey( "Subsystem" ) )
@@ -162,7 +178,19 @@ namespace EddiEvents
                 subSystemHealth = JsonParsing.getOptionalDecimal( data, "SubsystemHealth" );
             }
 
-            events.Add( new ShipTargetedEvent( timestamp, targetlocked, shipDef, fighterDef, scanstage, name, rank, faction, power, legalStatus, bounty, shieldHealth, hullHealth, subsystemName, subSystemHealth ) { raw = line, fromLoad = fromLogLoad } );
+            events.Add( new ShipTargetedEvent( timestamp, targetlocked, shipDef, fighterDef, scanstage, name, rank, faction, power, legalStatus, shieldHealth, hullHealth, subsystemName, subSystemHealth )
+            {
+                raw = line,
+                fromLoad = fromLogLoad,
+
+                // All scan stages
+                globalfine = JsonParsing.getOptionalDecimal(data, "GlobalFine"),
+                globalbounty = JsonParsing.getOptionalDecimal(data, "GlobalBounty"),
+                localfactionfine = JsonParsing.getOptionalDecimal(data, "LocalUnconfirmedFactionFine"),
+                localfactionbounty = JsonParsing.getOptionalDecimal(data, "LocalUnconfirmedFactionBounty"),
+                localpowerfine = JsonParsing.getOptionalDecimal(data, "LocalUnconfirmedPowerFine"),
+                localpowerbounty = JsonParsing.getOptionalDecimal(data, "LocalUnconfirmedPowerBounty")
+            } );
             return true;
         }
     }

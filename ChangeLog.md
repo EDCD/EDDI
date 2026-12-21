@@ -14,7 +14,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * Fixed station services and landing pads lost after reloading saved data (#2860). (Thanks to @Cmdr Evolution)
     * Modules and ships can no longer be `Hot`. 
     * `Mission` object definition revised.
-      * Removed the `Claim` status for missions.
+      * Removed the `Claim` status for missions - replaced by `claimable`.
       * Added a separate `claimable` boolean that is set to true when EDDI has gathered evidence demonstrating that the mission is claimable.
       * Added `progress` and `progressKnown` fields to indicate the current progress of the mission and whether progress evidence is gatherable via EDDI's mission progress tracking.
     * Updated crime events and removed obsolete crime events. ATTN: Create a back-up of your personality if you wish to retain copies of obsoleted scripts for reference.
@@ -35,6 +35,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * `Fine incurred` removed - replaced by `Crime reported` and `Crime confirmed`.
     * `Fine paid` removed - replaced by `Crime payoff`.
     * `Game mode changed` added, triggered when joining or leaving an Operation or CQC combat.
+    * `Ship targeted` now reports `globalfine`, `globalbounty`, `localfactionfine`, `localfactionbounty`, `localpowerfine`, and `localpowerbounty` when available. `bounty` now sums the reported global and local unconfirmed bounty amounts and can be incomplete when the journal omits an amount.
     * `Vessel launched` updated to add new field `loadoutDescription`.
   * Material Monitor
     * Added search box and filtering. Added checkbox to display invariant text in place of translated text when applicable. (#2411)
@@ -78,6 +79,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Mission expired` updated to provide slightly more detailed information about the mission and its expiration.
       * `Next destination` updated to support multiple planetary vehicle hangar types and optionally report body materials data.  
       * `Ship fsd` updated to correct occasional false "no scooopable stars" warnings. 
+      * `Ship targeted` updated for new variables.
       * `Star report` updated to fix a syntax error dealing with ring descriptions (#2863) (Thanks to @philippe015), update handling of rotational and orbital periods, and add a special comment for scanning Sagittarius A*. 
       * `Station report` updated to be more than just a placeholder value.
       * `Surface signals detected` updated to incorporate planetary mining locations and the Rhino SRV.

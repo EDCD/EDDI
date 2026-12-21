@@ -43,6 +43,8 @@ namespace EddiCrimeMonitor
 
         private Power currentSystemPower = Power.None;
         public readonly List<Target> shipTargets = [ ];
+        private readonly HashSet<Target> unresolvedTargetFactions = [ ];
+        private readonly HashSet<Target> targetFactionLookupsInProgress = [ ];
 
         internal static readonly object recordLock = new();
         public event EventHandler RecordUpdatedEvent;
@@ -173,29 +175,69 @@ namespace EddiCrimeMonitor
 
         internal async Task postHandleShipTargetedEventAsync ( ShipTargetedEvent @event )
         {
-            // System targets list may be 're-built' for the current system from Log Load
-            if ( @event.targetlocked )
+            // Unnamed contacts cannot be matched reliably across scan updates.
+            if ( !@event.targetlocked || string.IsNullOrWhiteSpace( @event.name ) )
             {
-                var target = new Target();
-                if ( @event.scanstage >= 1 )
+                return;
+            }
+
+            Target target;
+            string factionToFetch = null;
+            lock ( recordLock )
+            {
+                target = shipTargets.FirstOrDefault( t => t.name == @event.name &&
+                    ( @event.ship == null || t.ship == null || t.ship == @event.ship ) );
+                if ( target == null )
                 {
+                    target = new Target( @event.name, @event.CombatRank, @event.ship );
+                    shipTargets.Add( target );
+                }
+
+                target.ship = @event.ship ?? target.ship;
+                target.CombatRank = @event.CombatRank ?? target.CombatRank;
+                if ( @event.faction != null && @event.faction != target.faction )
+                {
+                    target.faction = @event.faction;
+                    target.Allegiance = null;
+                    unresolvedTargetFactions.Add( target );
+                }
+                // Retry unresolved faction data on subsequent scans, without overlapping requests.
+                // Target.Allegiance can come from its power even when the faction lookup failed.
+                if ( unresolvedTargetFactions.Contains( target ) && targetFactionLookupsInProgress.Add( target ) )
+                {
+                    factionToFetch = target.faction;
+                }
+                // Scan stages describe progress; update whichever fields the journal actually supplies.
+                target.Power = @event.Power ?? target.Power;
+                target.LegalStatus = @event.LegalStatus ?? target.LegalStatus;
+                target.globalfine = @event.globalfine ?? target.globalfine;
+                target.globalbounty = @event.globalbounty ?? target.globalbounty;
+                target.localfactionfine = @event.localfactionfine ?? target.localfactionfine;
+                target.localfactionbounty = @event.localfactionbounty ?? target.localfactionbounty;
+                target.localpowerfine = @event.localpowerfine ?? target.localpowerfine;
+                target.localpowerbounty = @event.localpowerbounty ?? target.localpowerbounty;
+            }
+
+            if ( factionToFetch != null )
+            {
+                try
+                {
+                    var allegiance = (await EDDI.Instance.DataProvider.FetchFactionByNameAsync( factionToFetch ).ConfigureAwait(false))?.Allegiance;
                     lock ( recordLock )
                     {
-                        target = shipTargets.FirstOrDefault( t => t.name == @event.name );
-                        if ( target == null )
+                        if ( shipTargets.Contains( target ) && target.faction == factionToFetch && allegiance != null )
                         {
-                            target = new Target( @event.name, @event.CombatRank, @event.ship );
-                            shipTargets.Add( target );
+                            target.Allegiance = allegiance;
+                            unresolvedTargetFactions.Remove( target );
                         }
                     }
                 }
-                if ( @event.scanstage >= 3 && target.LegalStatus == null )
+                finally
                 {
-                    target.faction = @event.faction;
-                    target.Power = @event.Power;
-                    target.LegalStatus = @event.LegalStatus;
-                    target.bounty = @event.bounty;
-                    target.Allegiance = (await EDDI.Instance.DataProvider.FetchFactionByNameAsync( @event.faction ).ConfigureAwait(false))?.Allegiance;
+                    lock ( recordLock )
+                    {
+                        targetFactionLookupsInProgress.Remove( target );
+                    }
                 }
             }
         }
@@ -311,6 +353,8 @@ namespace EddiCrimeMonitor
             lock ( recordLock )
             {
                 shipTargets.Clear();
+                unresolvedTargetFactions.Clear();
+                targetFactionLookupsInProgress.Clear();
             }
         }
 

@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using Utilities;
 
 namespace EddiDataDefinitions
@@ -50,8 +50,33 @@ namespace EddiDataDefinitions
         public string legalstatus => (LegalStatus ?? LegalStatus.None).localizedName;
 
         // Any bounties assigned to the target
-        [PublicAPI("the bounty assigned to the target")]
-        public int? bounty { get; set; }
+        [PublicAPI("The sum of the most recently reported global and local unconfirmed bounty amounts for this target. May be incomplete.")]
+        public decimal? bounty => SumReportedBounties( globalbounty, localfactionbounty, localpowerbounty );
+
+        public static decimal? SumReportedBounties( decimal? globalBounty, decimal? factionBounty, decimal? powerBounty )
+        {
+            if ( globalBounty is null && factionBounty is null && powerBounty is null ) { return null; }
+
+            return globalBounty.GetValueOrDefault() + factionBounty.GetValueOrDefault() + powerBounty.GetValueOrDefault();
+        }
+
+        [PublicAPI("the target's global fine, when available")]
+        public decimal? globalfine { get; set; }
+
+        [PublicAPI( "the target's global bounty, when available" )]
+        public decimal? globalbounty { get; set; }
+
+        [PublicAPI( "the target's local unconfirmed faction fine, when available" )]
+        public decimal? localfactionfine { get; set; }
+
+        [PublicAPI( "the target's local unconfirmed faction bounty, when available" )]
+        public decimal? localfactionbounty { get; set; }
+
+        [PublicAPI( "the target's local unconfirmed power fine, when available" )]
+        public decimal? localpowerfine { get; set; }
+
+        [PublicAPI( "the target's local unconfirmed power bounty, when available" )]
+        public decimal? localpowerbounty { get; set; }
 
         // Default Constructor
         public Target() { }

@@ -2898,7 +2898,7 @@
     },
     "Ship targeted": {
       "name": "Ship targeted",
-      "description": "Triggered when the player selects a non-Thargoid target",
+      "description": "Triggered when a non-Thargoid ship target is selected, updated, or deselected",
       "enabled": true,
       "priority": 3,
       "responder": true,
