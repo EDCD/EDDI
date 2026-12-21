@@ -59,8 +59,6 @@ namespace EddiEvents
 
         public static bool Handle ( DateTime timestamp, string line, IDictionary<string, object> data, ref List<Event> events, bool fromLogLoad )
         {
-            if ( fromLogLoad ) { return true; } // Skip handling this during log loading
-
             var system = JsonParsing.getString(data, "StarSystem");
             var systemAddress = JsonParsing.getULong(data, "SystemAddress");
             var body = JsonParsing.getString(data, "Body");
@@ -68,7 +66,7 @@ namespace EddiEvents
             var bodyType = BodyType.FromEDName(JsonParsing.getString(data, "BodyType")) ?? BodyType.None;
             var taxi = JsonParsing.getOptionalBool(data, "Taxi");
             var multicrew = JsonParsing.getOptionalBool(data, "Multicrew");
-            events.Add( new EnteredNormalSpaceEvent( timestamp, system, systemAddress, body, bodyId, bodyType, taxi, multicrew ) { raw = line, fromLoad = false } );
+            events.Add( new EnteredNormalSpaceEvent( timestamp, system, systemAddress, body, bodyId, bodyType, taxi, multicrew ) { raw = line, fromLoad = fromLogLoad } );
             return true;
         }
     }
