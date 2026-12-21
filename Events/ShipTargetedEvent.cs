@@ -24,7 +24,7 @@ namespace EddiEvents
         : Event( timestamp, NAME )
     {
         public const string NAME = "Ship targeted";
-        public const string DESCRIPTION = "Triggered when a non-Thargoid ship target is selected, updated, or deselected.";
+        public const string DESCRIPTION = "Triggered when a non-Thargoid ship target is selected, updated, or deselected";
         public static readonly string[] SAMPLES =
         [
             "{ \"timestamp\":\"2026-12-21T00:42:49Z\", \"event\":\"ShipTargeted\", \"TargetLocked\":true, \"Ship\":\"eagle\", \"ScanStage\":0 }",
