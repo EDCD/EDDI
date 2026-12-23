@@ -42,8 +42,11 @@ namespace EddiUI
             if (window != null)
             {
                 var helper = new WindowInteropHelper(window);
-                var source = HwndSource.FromHwnd(helper.Handle);
-                source?.RemoveHook(HwndMessageHook);
+                if ( helper.Handle != IntPtr.Zero )  // Add this check
+                {
+                    var source = HwndSource.FromHwnd(helper.Handle);
+                    source?.RemoveHook( HwndMessageHook );
+                }
             }
         }
 
