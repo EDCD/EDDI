@@ -65,6 +65,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Corrosive cargo check` added.
       * `Crime confirmed` added.
       * `Crime payoff` added.
+      * `Crime report` updated to report claims and omit fines / bounties (which EDDI does not have enough information to track correctly at the moment))
       * `Crime reported` added.
       * `Destination arrived` updated with new system security definitions.
       * `Discovery scan` updated to support multiple planetary vehicle hangar types. 
