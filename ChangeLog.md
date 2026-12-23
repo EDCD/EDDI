@@ -66,6 +66,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Crime confirmed` added.
       * `Crime payoff` added.
       * `Crime reported` added.
+      * `Destination arrived` updated with new system security definitions.
       * `Discovery scan` updated to support multiple planetary vehicle hangar types. 
       * `Disembark` updated to optionally provide a short briefing when disembarking to the surface of a planetary body. 
       * `Dropship deployment` default script added.
