@@ -10,8 +10,8 @@
         <!-- Auto-generate AssemblyInfo.cs -->
         <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
 
-        <!-- Normalize embedded stacktrace paths, make them relative rather than absolute -->
-        <PathMap>$(MSBuildProjectDirectory)=$(MSBuildProjectName)</PathMap>
+        <!-- Keep local source paths in Debug PDBs so Visual Studio can bind breakpoints in any checkout. -->
+        <PathMap Condition="'$(Configuration)' != '' and '$(Configuration)' != 'Debug'">$(MSBuildProjectDirectory)=$(MSBuildProjectName)</PathMap>
 
         <!-- Don't append the target framework, runtime identifier, or platform to the output path -->
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
