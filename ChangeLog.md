@@ -88,6 +88,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Station report` updated to be more than just a placeholder value.
       * `Surface signals detected` updated to incorporate planetary mining locations and the Rhino SRV.
       * `System materials report` updated to support multiple planetary vehicle hangar types. 
+      * `System report` updated with revised security states and government types.
       * `System scan complete` updated to support multiple planetary vehicle hangar types. 
       * `Undocked` updated to invoke `Corrosive cargo check`.
 
