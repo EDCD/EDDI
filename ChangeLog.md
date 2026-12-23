@@ -82,6 +82,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Mission redirected` updated to use the new `claimable` mission property. 
       * `Mission expired` updated to provide slightly more detailed information about the mission and its expiration.
       * `Next destination` updated to support multiple planetary vehicle hangar types and optionally report body materials data.  
+      * `Route details` updated to support new criminal record cleaners. 
       * `Security presence report` updated for new security levels. 
       * `Ship fsd` updated to correct occasional false "no scooopable stars" warnings. 
       * `Ship targeted` updated for new variables.
