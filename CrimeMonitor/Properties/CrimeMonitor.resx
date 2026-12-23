@@ -187,4 +187,8 @@
   <data name="powerplay_crime_reduction_context" xml:space="preserve">
     <value>Current system Powerplay perk for {0} at rank {1}: {2:P0} reduction on eligible fines and bounties incurred here.</value>
   </data>
+  <data name="legal_facilities_direction" xml:space="preserve">
+    <value>To find a Record Cleaner, open Navigation Monitor → Plot Ship Route. Under Find, select Services, then Legal Facilities Route.</value>
+    <comment>Match the labels used in the Navigation Monitor.</comment>
+  </data>
 </root>
