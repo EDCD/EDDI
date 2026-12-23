@@ -1,15 +1,11 @@
-﻿using EddiCore;
+using EddiCore;
 using EddiDataDefinitions;
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Input;
-using System.Windows.Media;
-using Utilities;
 
 namespace EddiCrimeMonitor
 {
@@ -30,9 +26,29 @@ namespace EddiCrimeMonitor
             var monitor = crimeMonitor();
             if ( monitor != null )
             {
-                criminalRecord.ItemsSource = monitor.criminalrecord;
+                var view = new CollectionViewSource
+                {
+                    Source = monitor.criminalrecord,
+                    IsLiveFilteringRequested = true
+                };
+                view.LiveFilteringProperties.Add(nameof(FactionRecord.claims));
+                view.Filter += (_, args) =>
+                {
+                    args.Accepted = args.Item is FactionRecord record &&
+                        (record.claims != 0 || !record.HasSavedLiabilities);
+                };
+                criminalRecord.ItemsSource = view.View;
+            }
+            Loaded += ConfigurationWindow_Loaded;
+            Unloaded += ConfigurationWindow_Unloaded;
+        }
+
+        private void ConfigurationWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            var monitor = crimeMonitor();
+            if ( monitor != null )
+            {
                 monitor.RecordUpdatedEvent += crimeMonitorUpdated;
-                Unloaded += ConfigurationWindow_Unloaded;
             }
             updateModifiersEstimateSummary();
         }
@@ -48,7 +64,7 @@ namespace EddiCrimeMonitor
 
         private void crimeMonitorUpdated(object sender, EventArgs e)
         {
-            Dispatcher.Invoke(  updateModifiersEstimateSummary  );
+            Dispatcher.BeginInvoke(new Action(updateModifiersEstimateSummary));
         }
 
         private void updateModifiersEstimateSummary()
@@ -57,43 +73,47 @@ namespace EddiCrimeMonitor
             if ( monitor == null )
             {
                 modifiersEstimateSummary.Visibility = Visibility.Collapsed;
+                liabilityModifierText.Visibility = Visibility.Collapsed;
                 return;
             }
 
-            var summaryLines = new List<string>();
+            var reviewTrigger = monitor.ClaimsReviewTrigger;
+            claimsReview.Visibility = reviewTrigger == null ? Visibility.Collapsed : Visibility.Visible;
+            claimsReviewMessage.Text = reviewTrigger == null ? string.Empty : string.Format(
+                CultureInfo.CurrentCulture, Properties.CrimeMonitor.claims_review_after_redeploy, reviewTrigger );
+
+            var power = EDDI.Instance.GameState.CurrentStarSystem?.Power?.localizedName ?? string.Empty;
+            var rank = monitor.PledgedPowerRank;
             var bountyVoucherBonus = monitor.PowerplayBountyBonus;
-            var finalBountyClaims = monitor.criminalrecord.Sum(c => c.bountyclaims);
-            if ( bountyVoucherBonus is not null && finalBountyClaims > 0 )
+            long finalBountyClaims;
+            lock ( CrimeMonitor.recordLock )
             {
-                var power = EDDI.Instance.GameState.CurrentStarSystem?.Power?.localizedName ?? string.Empty;
-                var percent = (int)decimal.Round( bountyVoucherBonus.Value * 100, 0 );
-                summaryLines.Add( string.Format(
-                    CultureInfo.CurrentCulture,
-                    Properties.CrimeMonitor.powerplay_bounty_boost_active,
-                    power,
-                    monitor.PledgedPowerRank,
-                    percent,
-                    finalBountyClaims ) );
+                finalBountyClaims = monitor.criminalrecord.Sum( record => record.bountyclaims );
             }
 
-            var bountyReduction = monitor.PowerplayCrimeReduction;
-            if ( bountyReduction is not null )
+            if ( bountyVoucherBonus is decimal bonus && finalBountyClaims > 0 )
             {
-                var power = EDDI.Instance.GameState.CurrentStarSystem?.Power?.localizedName ?? string.Empty;
-                var percent = (int)decimal.Round( bountyReduction.Value * 100, 0 );
-                var example = 100000 * (100 - percent) / 100;
-
-                summaryLines.Add( string.Format(
-                    CultureInfo.CurrentCulture,
-                    Properties.CrimeMonitor.powerplay_bounty_reduction_active,
-                    power,
-                    monitor.PledgedPowerRank,
-                    percent,
-                    example ) );
+                modifiersEstimateText.Text = string.Format(
+                    CultureInfo.CurrentCulture, Properties.CrimeMonitor.powerplay_bounty_boost_active,
+                    power, rank, (int)decimal.Round( bonus * 100, 0 ), finalBountyClaims );
+                modifiersEstimateSummary.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                modifiersEstimateSummary.Visibility = Visibility.Collapsed;
             }
 
-            modifiersEstimateSummary.Visibility = summaryLines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            modifiersEstimateText.Text = string.Join( Environment.NewLine, summaryLines );
+            if ( monitor.PowerplayCrimeReduction is decimal reduction )
+            {
+                liabilityModifierText.Text = string.Format(
+                    CultureInfo.CurrentCulture, Properties.CrimeMonitor.powerplay_crime_reduction_context,
+                    power, rank, reduction );
+                liabilityModifierText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                liabilityModifierText.Visibility = Visibility.Collapsed;
+            }
         }
 
         private void addRecord(object sender, RoutedEventArgs e)
@@ -109,18 +129,15 @@ namespace EddiCrimeMonitor
         private void removeRecord(object sender, RoutedEventArgs e)
         {
             var record = (FactionRecord)((Button)e.Source).DataContext;
-            crimeMonitor()?._RemoveRecord(record);
-            crimeMonitor()?.writeRecord();
+            crimeMonitor()?.RemoveClaims(record);
         }
 
         private async void updateRecord(object sender, RoutedEventArgs e)
         {
             if ( sender is Button updateButton && updateButton.DataContext is FactionRecord record )
             {
-                if ( record.faction != Properties.CrimeMonitor.blank_faction )
+                if ( !record.HasSavedLiabilities && record.faction != Properties.CrimeMonitor.blank_faction )
                 {
-                    updateButton.Foreground = Brushes.Red;
-                    updateButton.FontWeight = FontWeights.Bold;
                     updateButton.IsEnabled = false;
 
                     try
@@ -142,85 +159,29 @@ namespace EddiCrimeMonitor
                     }
                     finally
                     {
-                        updateButton.Foreground = Brushes.Black;
-                        updateButton.FontWeight = FontWeights.Regular;
                         updateButton.IsEnabled = true;
                     }
                 }
             }
         }
 
-        private void criminalRecordUpdated(object sender, DataTransferEventArgs e)
+        private void criminalRecordBeginningEdit(object sender, DataGridBeginningEditEventArgs e)
         {
-            if (e.Source is DataGrid dataGrid && dataGrid.IsLoaded)
-            {
-                var record = (FactionRecord)dataGrid.CurrentItem;
-                if (record != null)
-                {
-                    var column = dataGrid.CurrentColumn.DisplayIndex;
-                    switch (column)
-                    {
-                        case 3: // Claims column
-                            {
-                                // Claims are final calculated values; programmatic claim adjustments are handled
-                                // by FactionRecord.claims as final-value discrepancy reports.
-                            }
-                            break;
-                        case 4: // Fines column
-                            {
-                                // All fines, including discrepancy report
-                                var fines = record.factionReports
-                                    .Where(r => !r.bounty && r.crimeDef != Crime.None)
-                                    .Sum(r => r.amount);
-                                if (record.fines != fines)
-                                {
-                                    // Create/modify 'discrepancy' report if total fines does not equal sum of fine reports
-                                    var amount = record.fines - fines;
-                                    var report = record.factionReports.FirstOrDefault(r => r.crimeDef == Crime.Fine);
-                                    if (report == null)
-                                    {
-                                        report = new FactionReport(DateTime.UtcNow, false, Crime.Fine, null, 0);
-                                        record.factionReports.Add(report);
-                                    }
-                                    report.amount += amount;
-                                    if (report.amount == 0) { record.factionReports.Remove(report); }
-                                }
-                            }
-                            break;
-                        case 5: // Bounties column
-                            {
-                                // All bounties, including discrepancy report
-                                var bounties = record.factionReports
-                                    .Where(r => r.bounty && r.crimeDef != Crime.None)
-                                    .Sum(r => r.amount);
-                                if (record.bounties != bounties)
-                                {
-                                    // Create/modify 'discrepancy' report if total bounties does not equal sum of bounty reports
-                                    var amount = record.bounties - bounties;
-                                    var report = record.factionReports
-                                        .FirstOrDefault(r => r.crimeDef == Crime.Bounty);
-                                    if (report == null)
-                                    {
-                                        report = new FactionReport(DateTime.UtcNow, true, Crime.Bounty, null, 0);
-                                        record.factionReports.Add(report);
-                                    }
-                                    report.amount += amount;
-                                    if (report.amount == 0) { record.factionReports.Remove(report); }
-                                }
-                            }
-                            break;
-                    }
-                }
-            }
-            // Update the crime monitor's information
-            crimeMonitor()?.writeRecord();
-            updateModifiersEstimateSummary();
+            // The authority and location on a mixed row also belong to its saved liabilities.
+            e.Cancel = e.Column != claimsColumn && e.Row.Item is FactionRecord { HasSavedLiabilities: true };
         }
 
-        private void EnsureValidInteger(object sender, TextCompositionEventArgs e)
+        private void criminalRecordEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
-            // Swallow the character if it doesn't match the regex
-            e.Handled = !GeneratedRegex.IsIntegerRegex().IsMatch( e.Text );
+            if (e.EditAction == DataGridEditAction.Commit)
+            {
+                Dispatcher.BeginInvoke(new Action(() => crimeMonitor()?.writeRecord()));
+            }
+        }
+
+        private void markClaimsReviewed(object sender, RoutedEventArgs e)
+        {
+            crimeMonitor()?.MarkClaimsReviewed();
         }
     }
 }

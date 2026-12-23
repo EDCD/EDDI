@@ -4,116 +4,111 @@
              xmlns:System="clr-namespace:System;assembly=System.Runtime"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:EddiCrimeMonitor"
              xmlns:resx="clr-namespace:EddiCrimeMonitor.Properties"
              xmlns:utility="clr-namespace:Utilities;assembly=Utilities"
              mc:Ignorable="d" 
              d:DesignHeight="340" d:DesignWidth="800">
-    <DockPanel LastChildFill="True" Background="{DynamicResource WindowBackgroundBrush}" Margin="0,5">
-        <UniformGrid DockPanel.Dock="Bottom" Rows="1" Columns="1" Margin="0,5">
-            <Button HorizontalAlignment="Center" Click="addRecord" Content="{x:Static resx:CrimeMonitor.add_button}" ToolTip="{x:Static resx:CrimeMonitor.add_button_desc}" />
-        </UniformGrid>
-        <Border x:Name="modifiersEstimateSummary" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,5,0,0" Padding="8" Background="#FFF4F8FB" BorderBrush="#FFB8CBD8" BorderThickness="1">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock FontWeight="SemiBold" Text="{x:Static resx:CrimeMonitor.active_modifiers_label}" />
-                <TextBlock x:Name="modifiersEstimateText" Margin="6,0,0,0" />
+    <TabControl Background="{DynamicResource WindowBackgroundBrush}" Margin="0,5" TabStripPlacement="Top">
+        <TabItem Header="{x:Static resx:CrimeMonitor.tab_claims}" Padding="25,0">
+            <DockPanel LastChildFill="True" Margin="8">
+                <UniformGrid DockPanel.Dock="Bottom" Rows="1" Columns="1" Margin="0,5">
+                    <Button HorizontalAlignment="Center" Click="addRecord" Content="{x:Static resx:CrimeMonitor.add_button}" ToolTip="{x:Static resx:CrimeMonitor.add_button_desc}" />
+                </UniformGrid>
+                <StackPanel DockPanel.Dock="Top" Margin="0,5">
+                    <TextBlock Text="{x:Static resx:CrimeMonitor.claims_grid_title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <StackPanel x:Name="claimsReview" Margin="0,5,0,0" Visibility="Collapsed">
+                        <TextBlock x:Name="claimsReviewMessage" TextWrapping="Wrap" />
+                        <Button HorizontalAlignment="Left" Margin="0,5,0,0" Click="markClaimsReviewed"
+                                Content="{x:Static resx:CrimeMonitor.claims_reviewed}" />
+                    </StackPanel>
+                </StackPanel>
+                <Border x:Name="modifiersEstimateSummary" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,5,0,0" Padding="8" BorderBrush="{DynamicResource ReadOnlyControlBorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold" Text="{x:Static resx:CrimeMonitor.active_modifiers_label}" />
+                        <TextBlock x:Name="modifiersEstimateText" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <DataGrid AutomationProperties.Name="{x:Static resx:CrimeMonitor.claims_grid_title}" Margin="0,10" AutoGenerateColumns="False" x:Name="criminalRecord" CanUserAddRows="false" CanUserDeleteRows="False" BeginningEdit="criminalRecordBeginningEdit" CellEditEnding="criminalRecordEditEnding" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{x:Static resx:CrimeMonitor.header_faction}" Width="*" Binding="{Binding Path=faction, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay, TargetNullValue={x:Static System:String.Empty}}">
+                            <DataGridTextColumn.HeaderStyle>
+                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                </Style>
+                            </DataGridTextColumn.HeaderStyle>
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextAlignment" Value="Center" />
+                                    <Setter Property="Margin" Value="5, 0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="{x:Static resx:CrimeMonitor.header_system}" Width="120" Binding="{Binding Path=system, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay, TargetNullValue={x:Static System:String.Empty}}">
+                            <DataGridTextColumn.HeaderStyle>
+                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                </Style>
+                            </DataGridTextColumn.HeaderStyle>
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextAlignment" Value="Center" />
+                                    <Setter Property="Margin" Value="5, 0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <utility:DataGridNumericColumn Header="{x:Static resx:CrimeMonitor.header_station}" Width="150" IsReadOnly="True" Binding="{Binding Path=station}">
+                            <DataGridTextColumn.HeaderStyle>
+                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                </Style>
+                            </DataGridTextColumn.HeaderStyle>
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextAlignment" Value="Center" />
+                                    <Setter Property="Margin" Value="5, 0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </utility:DataGridNumericColumn>
+                        <utility:DataGridNumericColumn x:Name="claimsColumn" Header="{x:Static resx:CrimeMonitor.header_claims}" Width="Auto" Binding="{Binding Path=claims, StringFormat=\{0:N0\}, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay, TargetNullValue={x:Static System:String.Empty}}">
+                            <DataGridTextColumn.HeaderStyle>
+                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                </Style>
+                            </DataGridTextColumn.HeaderStyle>
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextAlignment" Value="Center" />
+                                    <Setter Property="Margin" Value="5, 0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </utility:DataGridNumericColumn>
+                        <DataGridTemplateColumn MinWidth="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Click="updateRecord" MinWidth="60" HorizontalAlignment="Center" Content="{x:Static resx:CrimeMonitor.update_button}" ToolTip="{x:Static resx:CrimeMonitor.update_button_desc}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn MinWidth="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Click="removeRecord" MinWidth="60" HorizontalAlignment="Center" Content="{x:Static resx:CrimeMonitor.remove_button}" ToolTip="{x:Static resx:CrimeMonitor.remove_button_desc}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </TabItem>
+        <TabItem Header="{x:Static resx:CrimeMonitor.tab_liabilities}" Padding="25,0">
+            <StackPanel Margin="16">
+                <TextBlock Text="{x:Static resx:CrimeMonitor.liabilities_unavailable_title}" FontSize="16"
+                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resx:CrimeMonitor.liabilities_unavailable}" Margin="0,6,0,0"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="liabilityModifierText" Margin="0,12,0,0" TextWrapping="Wrap"
+                           Visibility="Collapsed" />
             </StackPanel>
-        </Border>
-        <DataGrid Margin="0,10" AutoGenerateColumns="False" x:Name="criminalRecord" CanUserAddRows="false" CanUserDeleteRows="False" TargetUpdated="criminalRecordUpdated" HeadersVisibility="Column">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="{x:Static resx:CrimeMonitor.header_faction}" Width="*" Binding="{Binding Path=faction, NotifyOnTargetUpdated=True, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay, TargetNullValue={x:Static System:String.Empty}}">
-                    <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-                            <Setter Property="HorizontalContentAlignment" Value="Center" />
-                        </Style>
-                    </DataGridTextColumn.HeaderStyle>
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextAlignment" Value="Center" />
-                            <Setter Property="Margin" Value="5, 0" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="{x:Static resx:CrimeMonitor.header_system}" Width="120" Binding="{Binding Path=system, NotifyOnTargetUpdated=True, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay, TargetNullValue={x:Static System:String.Empty}}">
-                    <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-                            <Setter Property="HorizontalContentAlignment" Value="Center" />
-                        </Style>
-                    </DataGridTextColumn.HeaderStyle>
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextAlignment" Value="Center" />
-                            <Setter Property="Margin" Value="5, 0" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <utility:DataGridNumericColumn Header="{x:Static resx:CrimeMonitor.header_station}" Width="150" IsReadOnly="True" Binding="{Binding Path=station}">
-                    <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-                            <Setter Property="HorizontalContentAlignment" Value="Center" />
-                        </Style>
-                    </DataGridTextColumn.HeaderStyle>
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextAlignment" Value="Center" />
-                            <Setter Property="Margin" Value="5, 0" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </utility:DataGridNumericColumn>
-                <utility:DataGridNumericColumn Header="{x:Static resx:CrimeMonitor.header_claims}" Width="Auto" Binding="{Binding Path=claims, StringFormat=\{0:N0\}, NotifyOnTargetUpdated=True, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay, TargetNullValue={x:Static System:String.Empty}}">
-                    <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-                            <Setter Property="HorizontalContentAlignment" Value="Center" />
-                        </Style>
-                    </DataGridTextColumn.HeaderStyle>
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextAlignment" Value="Center" />
-                            <Setter Property="Margin" Value="5, 0" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </utility:DataGridNumericColumn>
-                <utility:DataGridNumericColumn Header="{x:Static resx:CrimeMonitor.header_fines}" Width="Auto" Binding="{Binding Path=fines, StringFormat=\{0:N0\}, NotifyOnTargetUpdated=True, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay, TargetNullValue={x:Static System:String.Empty}}">
-                    <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-                            <Setter Property="HorizontalContentAlignment" Value="Center" />
-                        </Style>
-                    </DataGridTextColumn.HeaderStyle>
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextAlignment" Value="Center" />
-                            <Setter Property="Margin" Value="5, 0" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </utility:DataGridNumericColumn>
-                <utility:DataGridNumericColumn Header="{x:Static resx:CrimeMonitor.header_bounties}" Width="Auto" Binding="{Binding Path=bounties, StringFormat=\{0:N0\}, NotifyOnTargetUpdated=True, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay, TargetNullValue={x:Static System:String.Empty}}">
-                    <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-                            <Setter Property="HorizontalContentAlignment" Value="Center" />
-                        </Style>
-                    </DataGridTextColumn.HeaderStyle>
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextAlignment" Value="Center" />
-                            <Setter Property="Margin" Value="5, 0" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </utility:DataGridNumericColumn>
-                <DataGridTemplateColumn MinWidth="60">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Button Click="updateRecord" MinWidth="60" HorizontalAlignment="Center" Content="{x:Static resx:CrimeMonitor.update_button}" ToolTip="{x:Static resx:CrimeMonitor.update_button_desc}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn MinWidth="60">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Button Click="removeRecord" MinWidth="60" HorizontalAlignment="Center" Content="{x:Static resx:CrimeMonitor.remove_button}" ToolTip="{x:Static resx:CrimeMonitor.remove_button_desc}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
-    </DockPanel>
+        </TabItem>
+    </TabControl>
 </UserControl>

@@ -92,7 +92,7 @@ namespace Tests
                 var review = power.history.Single(h => h.note == power.reconciliationreason);
                 Assert.AreEqual(200L, review.fine);
                 Assert.Contains("CrimeConfirm", review.note);
-                Assert.AreEqual(300L, power.history.Single(h => h.note == EddiCrimeMonitor.Properties.CrimeMonitor.EscapeNote).fine);
+                Assert.AreEqual(300L, power.history.Single(h => h.note == EddiCrimeMonitor.Properties.CrimeLedger_Untranslated.EscapeNote).fine);
             }
         }
 
@@ -156,7 +156,7 @@ namespace Tests
                 Assert.IsTrue(record.needsreconciliation);
                 Assert.AreEqual(0L, record.confirmedfine);
                 Assert.AreEqual(0L, record.unconfirmedfine);
-                Assert.DoesNotContain(h => h.note == EddiCrimeMonitor.Properties.CrimeMonitor.EscapeNote, record.history);
+                Assert.DoesNotContain(h => h.note == EddiCrimeMonitor.Properties.CrimeLedger_Untranslated.EscapeNote, record.history);
             }
         }
 
@@ -187,7 +187,7 @@ namespace Tests
 
             ledger.Apply(Event("SupercruiseEntry"));
 
-            var escape = restored.history.Single(h => h.note == EddiCrimeMonitor.Properties.CrimeMonitor.EscapeNote);
+            var escape = restored.history.Single(h => h.note == EddiCrimeMonitor.Properties.CrimeLedger_Untranslated.EscapeNote);
             Assert.AreEqual(200L, escape.fine);
             Assert.AreEqual(0L, restored.unconfirmedfine);
         }
@@ -206,7 +206,7 @@ namespace Tests
 
             ledger.Apply(Event("SupercruiseEntry"));
 
-            var escape = record.history.Single(h => h.note == EddiCrimeMonitor.Properties.CrimeMonitor.EscapeNote);
+            var escape = record.history.Single(h => h.note == EddiCrimeMonitor.Properties.CrimeLedger_Untranslated.EscapeNote);
             Assert.AreEqual(0L, escape.fine);
             Assert.AreEqual(200L, escape.bounty);
             Assert.AreEqual(0L, record.unconfirmedbounty);
@@ -362,8 +362,8 @@ namespace Tests
             Assert.IsFalse(r.needsreconciliation);Assert.IsTrue(ledger.State.historyincomplete);
             var expectedReason = Event(name, rest) is RespawnedEvent outcome
                 ? string.Format(System.Globalization.CultureInfo.CurrentCulture,
-                    EddiCrimeMonitor.Properties.CrimeMonitor.RespawnNeedsReview, outcome.trigger, outcome.price)
-                : EddiCrimeMonitor.Properties.CrimeMonitor.DeathNeedsReview;
+                    EddiCrimeMonitor.Properties.CrimeLedger_Untranslated.RespawnNeedsReview, outcome.trigger, outcome.price)
+                : EddiCrimeMonitor.Properties.CrimeLedger_Untranslated.DeathNeedsReview;
             Assert.AreEqual(expectedReason, ledger.State.reconciliationreason);
             Assert.HasCount(historyCount, r.history);
             var revision = ledger.Revision;

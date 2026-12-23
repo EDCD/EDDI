@@ -1,4 +1,4 @@
-﻿using EddiConfigService;
+using EddiConfigService;
 using EddiConfigService.Configurations;
 using EddiCore;
 using EddiCrimeMonitor;
@@ -166,7 +166,7 @@ namespace Tests
         }
 
         [TestMethod, DoNotParallelize]
-        public async Task TestMissionEventsScenario()
+        public void TestMissionEventsScenario()
         {
             EDDI.Instance.DataProvider = CreateTestDataProvider();
             FakeSpanshHttpClient.Expect( "systems/field_values/system_names?q=Calennero", @"{""min_max"":[{""id64"":5581611930322,""name"":""Calennero"",""x"":104.15625,""y"":-99.5625,""z"":-6.15625}],""values"":[""Calennero""]}" );
@@ -310,19 +310,6 @@ namespace Tests
             line = @"{ ""timestamp"":""2018-09-23T00:50:48Z"", ""event"":""MissionFailed"", ""Name"":""Mission_Collect_Industrial"", ""Fine"":5000, ""MissionID"":413748324 }";
             events = JournalMonitor.ParseJournalEntry(line);
             Assert.HasCount( 1, events );
-
-            var crimeData = ConfigService.Instance.crimeMonitorConfiguration;
-            var crimeMonitor = new CrimeMonitor();
-            mission = missionMonitor.missions.ToList().FirstOrDefault(m => m.missionid == 413748324);
-            var fine = ((MissionFailedEvent)events[0]).fine;
-            await crimeMonitor._handleMissionFineAsync(events[0].timestamp, mission, fine).ConfigureAwait(false);
-            var record = crimeMonitor.criminalrecord.ToList().FirstOrDefault(r => r.faction == mission?.faction);
-            Assert.IsNotNull(record);
-            Assert.AreEqual(5000, record.fines);
-            var report = record.factionReports.FirstOrDefault(r => r.crimeDef == Crime.MissionFine);
-            Assert.IsNotNull(report);
-            Assert.AreEqual(5000, report.amount);
-            ConfigService.Instance.crimeMonitorConfiguration = crimeData;
 
             missionMonitor.handleMissionFailedEvent((MissionFailedEvent)events[0]);
             mission = missionMonitor.missions.SingleOrDefault( m => m.missionid == 413748324 );

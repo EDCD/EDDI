@@ -1,4 +1,4 @@
-﻿using EddiDataDefinitions;
+using EddiDataDefinitions;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -45,6 +45,9 @@ namespace EddiConfigService.Configurations
                 OnPropertyChanged();
             }
         }
+
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string claimsReviewTrigger { get; set; }
 
         public DateTime updatedat
         {

@@ -37,6 +37,10 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * `Game mode changed` added, triggered when joining or leaving an Operation or CQC combat.
     * `Ship targeted` now reports `globalfine`, `globalbounty`, `localfactionfine`, `localfactionbounty`, `localpowerfine`, and `localpowerbounty` when available. `bounty` now sums the reported global and local unconfirmed bounty amounts and can be incomplete when the journal omits an amount.
     * `Vessel launched` updated to add new field `loadoutDescription`.
+  * Crime Monitor
+    * The monitor tracks estimated bounty voucher and combat bond claims. Check in-game Transactions for current fines and bounties. EDDI preserves previously saved liabilities.
+    * After a rebuy, recovery, rejoin, or hand-in that may affect claims, EDDI preserves the estimates and asks you to compare them with Transactions.
+    * Custom Cottle scripts should check `liabilitytrackingavailable` before reading balances. It is false in this release. `fines` and `bounties` are undefined, and `criminalrecord` contains claims only. `claimsreviewtrigger` identifies the last redeployment option that prompted a claims review. Claim totals and `shiptargets` remain available.
   * Material Monitor
     * Added search box and filtering. Added checkbox to display invariant text in place of translated text when applicable. (#2411)
     * Added bulk editor for setting minimum and desired inventory levels.

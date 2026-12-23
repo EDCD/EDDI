@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -161,6 +161,11 @@ namespace EddiDataDefinitions
         /// <summary> The journal credit value of bounties incurred </summary>
         [PublicAPI( "journal credits for minor faction's unpaid bounties incurred" ), JsonIgnore]
         public long basebounties => bountiesIncurred.Sum(ReportBaseAmount);
+
+        [JsonIgnore]
+        public bool HasSavedLiabilities => fines != 0 || bounties != 0 ||
+            interstellarBountyFactions.Count > 0 ||
+            factionReports.Any(report => report.crimeDef != Crime.None && report.crimeDef != Crime.Claim);
 
         public List<string> factionSystems { get; set; } = [ ];
         public List<string> interstellarBountyFactions { get; set; } = [ ];

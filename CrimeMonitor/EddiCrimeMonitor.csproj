@@ -30,6 +30,10 @@
         </Compile>
     </ItemGroup>
     <ItemGroup>
+        <EmbeddedResource Update="Properties\CrimeLedger.Untranslated.resx">
+            <Generator>PublicResXFileCodeGenerator</Generator>
+            <LastGenOutput>CrimeLedger.Untranslated.Designer.cs</LastGenOutput>
+        </EmbeddedResource>
         <EmbeddedResource Update="Properties\CrimeMonitor.resx">
             <Generator>PublicResXFileCodeGenerator</Generator>
             <LastGenOutput>CrimeMonitor.Designer.cs</LastGenOutput>

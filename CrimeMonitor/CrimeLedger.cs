@@ -1,4 +1,4 @@
-using Res = EddiCrimeMonitor.Properties.CrimeMonitor;
+using Res = EddiCrimeMonitor.Properties.CrimeLedger_Untranslated;
 using System.Globalization;
 using EddiDataDefinitions;
 using EddiEvents;

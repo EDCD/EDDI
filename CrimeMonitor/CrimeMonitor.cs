@@ -34,11 +34,9 @@ namespace EddiCrimeMonitor
         // Observable collection for us to handle changes
         public ObservableCollection<FactionRecord> criminalrecord { get; }
         private long claims => criminalrecord.Sum(r => r.claims);
-        private long fines => criminalrecord.Sum(r => r.fines);
-        private long bounties => criminalrecord.Sum(r => r.bounties);
         private Dictionary<string, string> homeSystems;
         private DateTime updateDat;
-        private string crimeAuthorityFaction;
+        internal string ClaimsReviewTrigger { get; private set; }
         private Power pledgedPower = Power.None;
 
         private Power currentSystemPower = Power.None;
@@ -293,14 +291,6 @@ namespace EddiCrimeMonitor
             {
                 handleBountyRedeemedEvent(bountyRedeemedEvent);
             }
-            else if (@event is MissionAbandonedEvent abandonedEvent)
-            {
-                await handleMissionAbandonedEventAsync(abandonedEvent).ConfigureAwait( false );
-            }
-            else if (@event is MissionFailedEvent failedEvent)
-            {
-                await handleMissionFailedEventAsync(failedEvent).ConfigureAwait( false );
-            }
             else if (@event is RespawnedEvent respawnEvent)
             {
                 handleRespawnedEvent(respawnEvent);
@@ -316,9 +306,8 @@ namespace EddiCrimeMonitor
             }
         }
 
-        internal void _handleDockedEvent(DockedEvent @event)
+        internal void _handleDockedEvent(DockedEvent _)
         {
-            crimeAuthorityFaction = @event.faction;
             UpdateCrimeValueModifiers();
         }
 
@@ -716,189 +705,69 @@ namespace EddiCrimeMonitor
             return report?.amount ?? 0;
         }
 
-        private async Task handleMissionAbandonedEventAsync(MissionAbandonedEvent @event)
-        {
-            if (@event.timestamp > updateDat || (@event.timestamp == updateDat && !@event.fromLoad))
-            {
-                updateDat = @event.timestamp;
-                if (await _handleMissionAbandonedEventAsync(@event).ConfigureAwait(false))
-                {
-                    writeRecord();
-                }
-            }
-        }
-
-        private async Task<bool> _handleMissionAbandonedEventAsync(MissionAbandonedEvent @event)
-        {
-            if (@event.fine > 0)
-            {
-                return await handleMissionFineAsync(@event.timestamp, @event.missionid, @event.fine).ConfigureAwait(false);
-            }
-            return false;
-        }
-
-        private async Task handleMissionFailedEventAsync(MissionFailedEvent @event)
-        {
-            if (@event.timestamp > updateDat || (@event.timestamp == updateDat && !@event.fromLoad))
-            {
-                updateDat = @event.timestamp;
-                if (await _handleMissionFailedEventAsync(@event).ConfigureAwait(false))
-                {
-                    writeRecord();
-                }
-            }
-        }
-
-        private async Task<bool> _handleMissionFailedEventAsync(MissionFailedEvent @event)
-        {
-            var update = false;
-            if (@event.fine > 0)
-            {
-                update = await handleMissionFineAsync(@event.timestamp, @event.missionid, @event.fine).ConfigureAwait(false);
-            }
-            return update;
-        }
-
         private void handleRespawnedEvent(RespawnedEvent @event)
         {
-            if (@event.timestamp > updateDat || (@event.timestamp == updateDat && !@event.fromLoad))
+            lock (recordLock)
             {
+                if (@event.trigger is not ("rebuy" or "recover" or "rejoin" or "handin") ||
+                    @event.timestamp < updateDat || (@event.timestamp == updateDat && @event.fromLoad) ||
+                    !criminalrecord.Any(record => record.claims != 0))
+                {
+                    return;
+                }
+
                 updateDat = @event.timestamp;
-                _handleRespawnedEvent(@event);
-                writeRecord();
+                ClaimsReviewTrigger = @event.trigger;
             }
+            writeRecord();
         }
 
-        private void _handleRespawnedEvent(RespawnedEvent @event)
+        internal void MarkClaimsReviewed()
         {
-            switch (@event.trigger)
+            lock (recordLock)
             {
-                case "rebuy": // Repurchase a destroyed ship. All fines and bounties must be paid. Claims are lost.
-                {
-                    RemoveCriminalRecords();
-                    RemoveClaimsRecords();
-                    break;
-                }
-                case "recover":  // Clear the recorded authority or use a unique exact match for the reported cost.
-                {
-                    var removed = string.IsNullOrEmpty(crimeAuthorityFaction)
-                        ? 0
-                        : RemoveCriminalRecords(crimeAuthorityFaction);
-                    if (removed == 0)
-                    {
-                        RemoveCriminalRecordsByAmount(@event.price);
-                    }
-                    RemoveClaimsRecords();
-                    break;
-                }
-                case "rejoin": // Rejoin your ship. Fines and bounties remain unpaid. Claims are lost.
-                {
-                    RemoveClaimsRecords();
-                    break;
-                }
-                case "handin": // Hand-in to authorities. Fines and bounties for the station authority faction (only) must be paid.
-                               // Claims are preserved. Fines and bounties pertaining to other factions are preserved.
-                {
-                    RemoveCriminalRecords(EDDI.Instance.GameState.CurrentStation?.Faction?.name);
-                    break;
-                }
+                ClaimsReviewTrigger = null;
             }
-
-            return;
-
-            long RemoveCriminalRecords(string faction = null)
-            {
-                long removed = 0;
-                // Update the criminal record fines and bounties for each faction, as appropriate.
-                lock (recordLock)
-                {
-                    foreach (var record in criminalrecord.ToList())
-                    {
-                        if ((!string.IsNullOrEmpty(faction) && faction == record.faction) || string.IsNullOrEmpty(faction))
-                        {
-                            var crimeReports = record.factionReports
-                                .Where(r => r.crimeDef != Crime.None && r.crimeDef != Crime.Claim)
-                                .ToList();
-                            // Remove all pending fines and bounties (from a named faction, if a faction name is given)
-                            var forFaction = !string.IsNullOrEmpty(faction) ? $"for faction {record.faction} " : "";
-                            Logging.Debug($"Paid {@event.price} credits to resolve fines and bounties {forFaction} (expected {crimeReports.Sum(r => r.amount)}).");
-                            removed += crimeReports.Sum(r => r.amount);
-                            record.factionReports = record.factionReports.Except(crimeReports).ToList();
-                            RemoveRecordIfEmpty(record);
-                        }
-                    }
-                }
-                return removed;
-            }
-
-            long RemoveCriminalRecordsByAmount(long amount)
-            {
-                if ( amount <= 0 )
-                {
-                    return 0;
-                }
-
-                lock (recordLock)
-                {
-                    var matches = criminalrecord
-                        .Select(record => new
-                        {
-                            record,
-                            crimeReports = record.factionReports
-                                .Where(r => r.crimeDef != Crime.None && r.crimeDef != Crime.Claim)
-                                .ToList()
-                        })
-                        .Select(match => new
-                        {
-                            match.record,
-                            match.crimeReports,
-                            total = match.crimeReports.Sum(r => r.amount)
-                        })
-                        .Where(match => match.total == amount)
-                        .ToList();
-
-                    if (matches.Count != 1)
-                    {
-                        return 0;
-                    }
-
-                    var match = matches[0];
-                    Logging.Debug($"Paid {@event.price} credits to resolve fines and bounties by matching the recover cost to {match.record.faction}.");
-                    match.record.factionReports = match.record.factionReports.Except(match.crimeReports).ToList();
-                    RemoveRecordIfEmpty(match.record);
-                    return match.total;
-                }
-            }
-
-            void RemoveClaimsRecords()
-            {
-                // Update the criminal record pending claims for each faction, as appropriate.
-                lock (recordLock)
-                {
-                    foreach (var record in criminalrecord.ToList())
-                    {
-                        // Remove all pending claims from faction
-                        var claimReports = record.factionReports
-                            .Where(r => r.crimeDef == Crime.None || r.crimeDef == Crime.Claim)
-                            .ToList();
-                        Logging.Debug($"Removed vouchers for {claimReports.Sum(r => r.amount)} unclaimed credits from {record.faction}.");
-                        record.factionReports = record.factionReports.Except(claimReports).ToList();
-                        RemoveRecordIfEmpty(record);
-                    }
-                }
-            }
+            writeRecord();
         }
 
-        [PublicAPI( "A list of active fine, bounty, and claim records by faction." )]
+        private static FactionRecord ProjectClaimRecord(FactionRecord record)
+        {
+            var projection = new FactionRecord(record.faction)
+            {
+                Allegiance = record.Allegiance,
+                system = record.system,
+                station = record.station,
+                baseclaims = record.baseclaims,
+                factionSystems = record.factionSystems.ToList(),
+                factionReports = record.factionReports
+                    .Where(IsClaimReport)
+                    .Select(report => new FactionReport(report))
+                    .ToList()
+            };
+            projection.UpdateFinalClaimValues(record.claims, record.bountyclaims);
+            return projection;
+        }
+
+        private static bool IsClaimReport(FactionReport report) =>
+            report.crimeDef == Crime.None || report.crimeDef == Crime.Claim;
+
+        [PublicAPI( "Whether the Crime Monitor can report current fines and bounties." )]
+        public static RuntimeVariableDefinition LiabilityTrackingAvailableVariable => new( "liabilitytrackingavailable", typeof(bool) );
+
+        [PublicAPI( "The redeployment option that prompted review of tracked claims, if any." )]
+        public static RuntimeVariableDefinition ClaimsReviewTriggerVariable => new( "claimsreviewtrigger", typeof(string) );
+
+        [PublicAPI( "A list of claims by faction. Liability fields are placeholders when liabilitytrackingavailable is false." )]
         public static RuntimeVariableDefinition CriminalRecordVariable => new( "criminalrecord", typeof(List<FactionRecord>) );
 
         [PublicAPI( "The total value of outstanding bounty claims." )]
         public static RuntimeVariableDefinition ClaimsVariable => new( "claims", typeof(long) );
 
-        [PublicAPI( "The total value of outstanding fines." )]
+        [PublicAPI( "The total value of outstanding fines, available only when liabilitytrackingavailable is true." )]
         public static RuntimeVariableDefinition FinesVariable => new( "fines", typeof(long) );
 
-        [PublicAPI( "The total value of outstanding bounties." )]
+        [PublicAPI( "The total value of outstanding bounties, available only when liabilitytrackingavailable is true." )]
         public static RuntimeVariableDefinition BountiesVariable => new( "bounties", typeof(long) );
 
         [PublicAPI( "The Powerplay bounty claim bonus currently available, if any." )]
@@ -920,10 +789,12 @@ namespace EddiCrimeMonitor
             {
                 return
                 [
-                    CriminalRecordVariable.WithValue( criminalrecord.ToList() ),
+                    CriminalRecordVariable.WithValue( criminalrecord.Where(record => record.claims != 0).Select(ProjectClaimRecord).ToList() ),
+                    LiabilityTrackingAvailableVariable.WithValue( false ),
+                    ClaimsReviewTriggerVariable.WithValue( ClaimsReviewTrigger ),
                     ClaimsVariable.WithValue( claims ),
-                    FinesVariable.WithValue( fines ),
-                    BountiesVariable.WithValue( bounties ),
+                    FinesVariable.WithValue( null ),
+                    BountiesVariable.WithValue( null ),
                     PowerplayBountyBonusVariable.WithValue( PowerplayBountyBonus ),
                     PowerplayCrimeReductionVariable.WithValue( PowerplayCrimeReduction ),
                     ShipTargetsVariable.WithValue( shipTargets.ToList() )
@@ -942,7 +813,8 @@ namespace EddiCrimeMonitor
                 {
                     criminalrecord = criminalrecord,
                     homeSystems = homeSystems,
-                    updatedat = updateDat
+                    updatedat = updateDat,
+                    claimsReviewTrigger = ClaimsReviewTrigger
                 };
                 ConfigService.Instance.crimeMonitorConfiguration = configuration;
             }
@@ -958,6 +830,7 @@ namespace EddiCrimeMonitor
                 configuration ??= ConfigService.Instance.crimeMonitorConfiguration;
                 homeSystems = configuration.homeSystems;
                 updateDat = configuration.updatedat;
+                ClaimsReviewTrigger = configuration.claimsReviewTrigger;
                 LoadPowerplayContext();
 
                 // Build a new criminal record
@@ -995,179 +868,21 @@ namespace EddiCrimeMonitor
 
         private void RemoveRecordIfEmpty(FactionRecord record)
         {
-            // Check if claims or crimes are pending
-            if (record?.factionReports is not null && record.factionReports.Count > 0) { return; }
-            _RemoveRecord(record);
+            if (record.baseclaims == 0 && record.factionReports.Count == 0 && !record.HasSavedLiabilities)
+            {
+                criminalrecord.Remove(record);
+            }
         }
 
-        public void _RemoveRecord(FactionRecord record)
+        internal void RemoveClaims(FactionRecord record)
         {
-            var faction = record.faction;
             lock (recordLock)
             {
-                for (var i = 0; i < criminalrecord.Count; i++)
-                {
-                    if ( string.Equals( criminalrecord[ i ].faction, faction,
-                            StringComparison.InvariantCultureIgnoreCase ) )
-                    {
-                        criminalrecord.RemoveAt(i);
-                        break;
-                    }
-                }
+                record.factionReports.RemoveAll(IsClaimReport);
+                record.baseclaims = 0;
+                RemoveRecordIfEmpty(record);
             }
-        }
-
-        private async Task AddReportToRecordAsync(FactionRecord record, FactionReport report)
-        {
-            if (record is null || report is null) { return; }
-
-            var total = record.fines + record.bounties + report.amount;
-            var powerRecord = GetRecordWithFaction(record.allegiance);
-            if ( ReferenceEquals( powerRecord, record ) )
-            {
-                _AddReportToRecord(record, report);
-                return;
-            }
-
-            // Minor faction crimes are converted to an interstellar power record, owned by the faction's aligned
-            // superpower, when total fines & bounties incurred exceed 10,000 credits
-            if (powerRecord == null && total <= 10000) 
-            {
-                // Add new report to the minor faction record
-                _AddReportToRecord(record, report);
-            }
-            else
-            {
-                // We've exceeded the threshold for an interstellar bounty
-                if (powerRecord == null) 
-                {
-                    // Add a new interstellar bounty. 
-                    // Transfer existing fines and bounties incurred to the interstellar power record
-                    // Collect all minor faction fines and bounties incurred
-                    powerRecord = await AddRecordAsync(record.allegiance).ConfigureAwait(false);
-                    var reports = record.factionReports
-                        .Where(r => r.crimeDef != Crime.None && r.crimeDef != Crime.Claim).ToList();
-                    powerRecord.factionReports.AddRange(reports);
-                    powerRecord.fines += record.fines;
-                    powerRecord.bounties += record.bounties;
-                    powerRecord.interstellarBountyFactions.Add(record.faction);
-                    record.factionReports = record.factionReports.Except(reports).ToList();
-                    record.fines = 0;
-                    record.bounties = 0;
-
-                    // Add new report to the interstellar power record and remove minor faction record if no pending claims
-                    _AddReportToRecord(powerRecord, report);
-                    RemoveRecordIfEmpty(record);
-                }
-                else if (powerRecord.interstellarBountyFactions.Contains(record.faction))
-                {
-                    // An interstellar power record is already active, update it
-                    _AddReportToRecord(powerRecord, report);
-                }
-                else if (report.bounty)
-                {
-                    // A superpower bounty is already active. Any bounty from an aligned faction
-                    // contributes to that superpower bounty, even if this faction was not yet tracked.
-                    var reports = record.factionReports
-                        .Where(r => r.crimeDef != Crime.None && r.crimeDef != Crime.Claim)
-                        .ToList();
-                    powerRecord.factionReports.AddRange(reports);
-                    powerRecord.fines += record.fines;
-                    powerRecord.bounties += record.bounties;
-                    if (!powerRecord.interstellarBountyFactions.Contains(record.faction))
-                    {
-                        powerRecord.interstellarBountyFactions.Add(record.faction);
-                    }
-                    record.factionReports = record.factionReports.Except(reports).ToList();
-                    record.fines = 0;
-                    record.bounties = 0;
-
-                    _AddReportToRecord(powerRecord, report);
-                    RemoveRecordIfEmpty(record);
-                }
-                else
-                {
-                    _AddReportToRecord(record, report);
-                }
-            }
-        }
-
-        private static void _AddReportToRecord(FactionRecord record, FactionReport report)
-        {
-            record.factionReports.Add(report);
-            if (report.bounty)
-            {
-                record.bounties += report.amount;
-            }
-            else if ( !report.bounty &&
-                      !IsOnFootCrimeReport( report ) &&
-                      record.bountiesIncurred.Any( r => !IsOnFootCrimeReport( r ) ) )
-            {
-                // This fine is converted to a bounty because we already have a bounty from this faction.
-                record.bounties += report.amount;
-                report.bounty = true;
-            }
-            else
-            {
-                record.fines += report.amount;
-            }
-
-            // When a bounty is incurred, we convert any pending fines to bounties
-            if ( report.bounty && report.crimeDef != Crime.None && !IsOnFootCrimeReport( report ) )
-            {
-                var fineReports = record.factionReports
-                    .Where( r => r.crimeDef != Crime.None &&
-                                 r.crimeDef != Crime.Claim &&
-                                 !r.bounty &&
-                                 !IsOnFootCrimeReport( r ) )
-                    .ToList();
-                if (fineReports.Count > 0 )
-                {
-                    foreach (var fineReport in fineReports) { fineReport.bounty = true; }
-                    record.fines -= Math.Min(record.fines, fineReports.Sum(r => r.amount));
-                    record.bounties += fineReports.Sum(r => r.amount);
-                }
-            }
-        }
-
-        private static bool IsOnFootCrimeReport ( FactionReport report )
-        {
-            return report?.crimeDef?.edname?.StartsWith( "onFoot_", StringComparison.OrdinalIgnoreCase ) ?? false;
-        }
-
-        private async Task<bool> handleMissionFineAsync(DateTime timestamp, ulong missionid, long fine)
-        {
-            var update = false;
-            var mission = ConfigService.Instance.missionMonitorConfiguration
-                ?.missions
-                ?.FirstOrDefault(m => m.missionid == missionid);
-            if (mission != null)
-            {
-                update = await _handleMissionFineAsync(timestamp, mission, fine).ConfigureAwait(false);
-            }
-            return update;
-        }
-
-        internal async Task<bool> _handleMissionFineAsync(DateTime timestamp, Mission mission, long fine)
-        {
-            var update = false;
-
-            if (mission?.faction != null)
-            {
-                var currentSystem = EDDI.Instance.GameState.CurrentStarSystem?.systemname;
-
-                var report = new FactionReport(timestamp, false, Crime.MissionFine, currentSystem, fine)
-                {
-                    station = EDDI.Instance.GameState.CurrentStation?.name,
-                    body = EDDI.Instance.GameState.CurrentStellarBody?.bodyname,
-                };
-
-                var record = GetRecordWithFaction(mission.faction) ?? 
-                             await AddRecordAsync(mission.faction).ConfigureAwait(false);
-                await AddReportToRecordAsync(record, report).ConfigureAwait(false);
-                update = true;
-            }
-            return update;
+            writeRecord();
         }
 
         private FactionRecord GetRecordWithFaction(string faction)

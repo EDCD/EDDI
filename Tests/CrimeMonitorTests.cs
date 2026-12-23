@@ -422,28 +422,95 @@ namespace Tests
         }
 
         [TestMethod, DoNotParallelize]
-        public async Task TestOnFootRecoverClearsResolvedFineAndBountyCost()
+        [DataRow("rebuy")]
+        [DataRow("recover")]
+        [DataRow("rejoin")]
+        [DataRow("handin")]
+        public async Task RedeploymentPreservesSavedClaimsAndLiabilities(string option)
         {
-            crimeMonitor.readRecord( new CrimeMonitorConfiguration() );
+            crimeMonitor.readRecord(JsonConvert.DeserializeObject<CrimeMonitorConfiguration>(crimeConfigJson));
+            var before = JsonConvert.SerializeObject(crimeMonitor.criminalrecord);
+            var journal = $$"""{"timestamp":"2026-06-01T04:01:39Z","event":"Resurrect","Option":"{{option}}","Cost":14500,"Bankrupt":false}""";
 
-            var local = new FactionRecord("The Buurian Protectorate") { fines = 12500, bounties = 2000 };
-            local.factionReports.Add(new FactionReport(DateTime.Parse("2026-06-01T04:00:30Z"), false,
-                Crime.Fine, "Local System", 12500));
-            local.factionReports.Add(new FactionReport(DateTime.Parse("2026-06-01T04:00:39Z"), true,
-                Crime.Bounty, "Local System", 2000));
-            var other = new FactionRecord("Other Authority") { bounties = 3000 };
-            other.factionReports.Add(new FactionReport(DateTime.Parse("2026-06-01T04:00:50Z"), true,
-                Crime.Bounty, "Other System", 3000));
-            crimeMonitor.criminalrecord.Add(local);
-            crimeMonitor.criminalrecord.Add(other);
+            await crimeMonitor.PreHandleAsync(JournalMonitor.ParseJournalEntry(journal).Single());
 
-            line = @"{ ""timestamp"":""2026-06-01T04:01:39Z"", ""event"":""Resurrect"", ""Option"":""recover"", ""Cost"":14500, ""Bankrupt"":false }";
-            events = JournalMonitor.ParseJournalEntry( line );
-            Assert.HasCount( 1, events );
-            await crimeMonitor.PreHandleAsync( events[ 0 ] ).ConfigureAwait( false );
+            var savedJson = JsonConvert.SerializeObject(ConfigService.Instance.crimeMonitorConfiguration);
+            crimeMonitor.readRecord(JsonConvert.DeserializeObject<CrimeMonitorConfiguration>(savedJson));
+            Assert.AreEqual(before, JsonConvert.SerializeObject(crimeMonitor.criminalrecord));
+            Assert.AreEqual(option, crimeMonitor.ClaimsReviewTrigger);
+            Assert.AreEqual(option, crimeMonitor.GetVariableValues().ToRuntimeValueDictionary()["claimsreviewtrigger"].Item2);
 
-            Assert.IsNull(crimeMonitor.criminalrecord.FirstOrDefault(r => r.faction == local.faction));
-            Assert.AreEqual(3000, crimeMonitor.criminalrecord.Single().bounties);
+            crimeMonitor.MarkClaimsReviewed();
+            Assert.IsNull(ConfigService.Instance.crimeMonitorConfiguration.claimsReviewTrigger);
+            Assert.AreEqual(before, JsonConvert.SerializeObject(crimeMonitor.criminalrecord));
+        }
+
+        [TestMethod, DoNotParallelize]
+        [DataRow("MissionFailed")]
+        [DataRow("MissionAbandoned")]
+        public async Task MissionFinesDoNotChangeSavedLiabilities(string eventName)
+        {
+            crimeMonitor.readRecord(JsonConvert.DeserializeObject<CrimeMonitorConfiguration>(crimeConfigJson));
+            var before = JsonConvert.SerializeObject(crimeMonitor.criminalrecord);
+            var journal = $$"""{"timestamp":"2026-06-01T04:01:39Z","event":"{{eventName}}","Fine":5000,"MissionID":42,"Name":"Mission_Collect_Industrial"}""";
+
+            var missionConfig = ConfigService.Instance.missionMonitorConfiguration;
+            try
+            {
+                ConfigService.Instance.missionMonitorConfiguration = new MissionMonitorConfiguration
+                {
+                    missions = [new Mission(42, "Mission_Collect_Industrial", null, MissionStatus.Active) { faction = "Calennero State Industries" }]
+                };
+                await crimeMonitor.PreHandleAsync(JournalMonitor.ParseJournalEntry(journal).Single());
+                Assert.AreEqual(before, JsonConvert.SerializeObject(crimeMonitor.criminalrecord));
+            }
+            finally
+            {
+                ConfigService.Instance.missionMonitorConfiguration = missionConfig;
+            }
+        }
+
+        [TestMethod, DoNotParallelize]
+        public async Task RedeemingAndRemovingClaimsPreservesAggregateAndItemizedLiabilities()
+        {
+            var saved = $$"""
+                { "criminalrecord": [
+                    { "faction": "Empire", "claims": 100, "fines": 400, "bounties": 500,
+                      "factionReports": [{ "bounty": true, "crimeEDName": "none", "amount": 100 }] },
+                    { "faction": "Federation", "claims": 200, "fines": 300, "bounties": 400,
+                      "factionReports": [
+                          { "bounty": true, "crimeEDName": "none", "amount": 200 },
+                          { "bounty": true, "crimeEDName": "assault", "amount": 400 }
+                      ] }
+                ] }
+                """;
+            crimeMonitor.readRecord(JsonConvert.DeserializeObject<CrimeMonitorConfiguration>(saved));
+            var variables = crimeMonitor.GetVariableValues().ToRuntimeValueDictionary();
+            Assert.IsFalse( (bool?)variables["liabilitytrackingavailable"].Item2  );
+            Assert.IsNull(variables["fines"].Item2);
+            Assert.IsNull(variables["bounties"].Item2);
+            Assert.AreEqual(300L, variables["claims"].Item2);
+            var projected = (List<FactionRecord>)variables["criminalrecord"].Item2;
+            Assert.HasCount(2, projected);
+            Assert.IsTrue(projected.All(row => !row.HasSavedLiabilities));
+            Assert.AreEqual(300, projected.Sum(row => row.bountyclaims));
+
+            const string redeem = """{"timestamp":"2026-06-01T04:01:39Z","event":"RedeemVoucher","Type":"bounty","Amount":100,"Factions":[{"Faction":"Empire","Amount":100}]}""";
+            await crimeMonitor.PreHandleAsync(JournalMonitor.ParseJournalEntry(redeem).Single());
+            var empire = crimeMonitor.criminalrecord.Single(row => row.faction == "Empire");
+            var federation = crimeMonitor.criminalrecord.Single(row => row.faction == "Federation");
+            Assert.AreEqual(0, empire.claims);
+            Assert.AreEqual(400, empire.fines);
+            Assert.AreEqual(500, empire.bounties);
+
+            federation.claims = 250;
+            crimeMonitor.RemoveClaims(federation);
+            Assert.AreEqual(0, federation.claims);
+            Assert.AreEqual(300, federation.fines);
+            Assert.AreEqual(400, federation.bounties);
+            Assert.AreEqual(Crime.Assault, federation.factionReports.Single().crimeDef);
+            Assert.HasCount(2, crimeMonitor.criminalrecord);
+            Assert.HasCount(0, (List<FactionRecord>)crimeMonitor.GetVariableValues().ToRuntimeValueDictionary()["criminalrecord"].Item2);
         }
 
         [TestMethod, DoNotParallelize]
@@ -798,7 +865,7 @@ namespace Tests
 
             var variables = crimeMonitor.GetVariableValues().ToRuntimeValueDictionary();
             Assert.AreEqual( 0.50M, variables[ "powerplaycrimereduction" ].Item2 );
-            Assert.AreEqual( 100000L, variables[ "bounties" ].Item2 );
+            Assert.AreEqual( 100000L, factionRecord.bounties );
         }
 
         [TestMethod, DoNotParallelize]

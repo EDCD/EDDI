@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -132,15 +132,6 @@
   <data name="crime_monitor_name" xml:space="preserve">
     <value>Crime Monitor</value>
   </data>
-  <data name="find_button" xml:space="preserve">
-    <value>Find Legal Facilities</value>
-  </data>
-  <data name="find_button_desc" xml:space="preserve">
-    <value>Initiates search for the nearest Interstellar Factors Contact system and station.</value>
-  </data>
-  <data name="header_bounties" xml:space="preserve">
-    <value>Bounties</value>
-  </data>
   <data name="header_claims" xml:space="preserve">
     <value>Est. Claims</value>
     <comment>Estimated Claims</comment>
@@ -148,17 +139,11 @@
   <data name="header_faction" xml:space="preserve">
     <value>Faction</value>
   </data>
-  <data name="header_fines" xml:space="preserve">
-    <value>Fines</value>
-  </data>
   <data name="header_station" xml:space="preserve">
     <value>Station</value>
   </data>
   <data name="header_system" xml:space="preserve">
     <value>System</value>
-  </data>
-  <data name="powerplay_bounty_reduction_active" xml:space="preserve">
-    <value>{0} rank {1}: -{2}% fines and bounties incurred in Power territory. A 100,000 credit crime would be recorded as {3:N0} credits.</value>
   </data>
   <data name="active_modifiers_label" xml:space="preserve">
     <value>Active Modifiers:</value>
@@ -178,85 +163,28 @@
   <data name="powerplay_bounty_boost_active" xml:space="preserve">
     <value>{0} rank {1}: +{2}% Powerplay bounty voucher bonus active. Estimated final bounty voucher value is {3:N0} credits from Power contacts in your Power's territory.</value>
   </data>
-  <data name="AmbiguousIdentity" xml:space="preserve">
-    <value>Ambiguous authority identity; records were not merged.</value>
+  <data name="liabilities_unavailable" xml:space="preserve">
+    <value>Check Transactions in the game for current fines and bounties.</value>
   </data>
-  <data name="AmbiguousObservation" xml:space="preserve">
-    <value>An ambiguous authority observation needs review against Transactions.</value>
+  <data name="claims_review_after_redeploy" xml:space="preserve">
+    <value>Redeployment ({0}) may have changed your claims. Compare these amounts with Transactions.</value>
   </data>
-  <data name="AmbiguousObservationNote" xml:space="preserve">
-    <value>Ambiguous authority; excluded from totals. Reported jurisdiction: {0}</value>
+  <data name="claims_reviewed" xml:space="preserve">
+    <value>Mark claims reviewed</value>
   </data>
-  <data name="AmbiguousRowExcluded" xml:space="preserve">
-    <value>An ambiguous authority row was excluded; check the identified authorities against Transactions.</value>
+  <data name="tab_claims" xml:space="preserve">
+    <value>Claims</value>
   </data>
-  <data name="AmbiguousRowNote" xml:space="preserve">
-    <value>Ambiguous {0} authority {1} moved to evidence and excluded from totals. Unconfirmed fine/bounty: {2}/{3}. Correct the identified authorities against Transactions.</value>
+  <data name="tab_liabilities" xml:space="preserve">
+    <value>Liabilities</value>
   </data>
-  <data name="Bounty" xml:space="preserve">
-    <value>Bounty</value>
+  <data name="claims_grid_title" xml:space="preserve">
+    <value>Estimated voucher and combat bond claims</value>
   </data>
-  <data name="CorrectAmbiguousAuthority" xml:space="preserve">
-    <value>Move this ambiguous row to unverified evidence, then correct the identified authorities.</value>
+  <data name="liabilities_unavailable_title" xml:space="preserve">
+    <value>Fines and bounties are currently unavailable in EDDI</value>
   </data>
-  <data name="CorrectionNote" xml:space="preserve">
-    <value>Previous confirmed {0}/{1}; unconfirmed {2}/{3}.</value>
-  </data>
-  <data name="DeathNeedsReview" xml:space="preserve">
-    <value>The Journal reported a death while liabilities were tracked. Check the balances against Transactions after redeploying.</value>
-  </data>
-  <data name="EscapeNote" xml:space="preserve">
-    <value>Cleared tracked unconfirmed liabilities on completed escape.</value>
-  </data>
-  <data name="Fine" xml:space="preserve">
-    <value>Fine</value>
-  </data>
-  <data name="InvalidAmount" xml:space="preserve">
-    <value>Enter non-negative whole-credit amounts.</value>
-  </data>
-  <data name="InvalidJournalAccounting" xml:space="preserve">
-    <value>A Journal accounting record could not be reconciled. Check Transactions; diagnostic details are in the log.</value>
-  </data>
-  <data name="ManualReviewNote" xml:space="preserve">
-    <value>Balances manually flagged for review against Transactions.</value>
-  </data>
-  <data name="MissionPenaltyNeedsReview" xml:space="preserve">
-    <value>A mission penalty without jurisdiction accounting requires review.</value>
-  </data>
-  <data name="MissionPenaltyNote" xml:space="preserve">
-    <value>Unverified mission penalty; mission {0}. No jurisdiction liability was invented.</value>
-  </data>
-  <data name="NegativeLiability" xml:space="preserve">
-    <value>Negative Journal liability requires review.</value>
-  </data>
-  <data name="NoOpeningBalance" xml:space="preserve">
-    <value>No complete opening balance is available. Check Transactions.</value>
-  </data>
-  <data name="OmittedPowerConfirmation" xml:space="preserve">
-    <value>CrimeConfirm confirmed a faction amount but left a related {0} amount unconfirmed in the Journal. Check the {1:N0} CR fine and {2:N0} CR bounty in Transactions after leaving the instance.</value>
-  </data>
-  <data name="PendingConfirmationNeedsReview" xml:space="preserve">
-    <value>A confirmed offence was reported while older pending amounts remain; their confirmation state needs review.</value>
-  </data>
-  <data name="RespawnNeedsReview" xml:space="preserve">
-    <value>Resurrect reported option {0} and cost {1:N0} CR without a breakdown of liabilities. Check the balances against Transactions.</value>
-  </data>
-  <data name="SelectAmbiguousAuthority" xml:space="preserve">
-    <value>Select an ambiguous authority row.</value>
-  </data>
-  <data name="Unknown" xml:space="preserve">
-    <value>Unavailable</value>
-  </data>
-  <data name="UnknownAuthority" xml:space="preserve">
-    <value>This authority is not in the crime record.</value>
-  </data>
-  <data name="UnmatchedConfirmationDetail" xml:space="preserve">
-    <value>CrimeConfirm reported {0}: {1:N0} CR. EDDI tracked {2:N0} CR pending for that amount.</value>
-  </data>
-  <data name="UnmatchedPayoffDetail" xml:space="preserve">
-    <value>CrimeBountyPayoff cleared {0}: {1:N0} CR. EDDI tracked {2:N0} CR confirmed for that amount. Check Transactions.</value>
-  </data>
-  <data name="UnsupportedLedgerVersion" xml:space="preserve">
-    <value>Unsupported crime ledger format {0}; saved data has not been replaced.</value>
+  <data name="powerplay_crime_reduction_context" xml:space="preserve">
+    <value>Current system Powerplay perk for {0} at rank {1}: {2:P0} reduction on eligible fines and bounties incurred here.</value>
   </data>
 </root>
