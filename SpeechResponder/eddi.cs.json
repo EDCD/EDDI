@@ -813,15 +813,15 @@
       "default": true
     },
     "Crime payoff": {
-      "name": "Crime payoff",
-      "description": "Triggered when the journal reports a jurisdiction-based crime payoff",
-      "enabled": true,
-      "priority": 3,
-      "responder": true,
-      "script": null,
-      "defaultValue": null,
-      "default": true,
-      "includes": ""
+        "name": "Crime payoff",
+        "description": "Triggered when the journal reports a jurisdiction-based crime payoff",
+        "enabled": true,
+        "priority": 3,
+        "responder": true,
+        "script": "{_ Crime payoff jurisdictions share identity fields; their event-specific fields are fine, bounty, and crimetier. Confirmation amounts and offence flags belong to other events. }\r\n{_ Do not infer paid amounts, remaining balances, or unlisted jurisdictions. }\r\n{SetState('eddi_context_last_subject', 'crime')}\r\n{SetState('eddi_context_last_action', 'pay')}\r\n{set jurisdictions to []}\r\n{for jurisdiction in event.jurisdictions:\r\n    {set issuer to jurisdiction.name}\r\n    {if jurisdiction.localizedname: {set issuer to jurisdiction.localizedname}}\r\n    {if issuer && find(jurisdictions, issuer) < 0:\r\n        {set jurisdictions to cat(jurisdictions, [issuer])}\r\n    }\r\n}\r\nCrime payment processed{if event.maxtierpaidoff > 0: through crime tier {event.maxtierpaidoff}}{if len(jurisdictions) > 0: for {List(jurisdictions)}}.",
+        "defaultValue": null,
+        "default": true,
+        "includes": ""
     },
     "Crime report": {
       "enabled": true,
