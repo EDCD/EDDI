@@ -71,7 +71,8 @@ Full details of the variables available for each noted event, and VoiceAttack in
       * `Crime reported` added.
       * `Destination arrived` updated with new system security definitions.
       * `Discovery scan` updated to support multiple planetary vehicle hangar types. 
-      * `Disembark` updated to optionally provide a short briefing when disembarking to the surface of a planetary body. 
+      * `Disembark` updated to optionally provide a short briefing when disembarking to the surface of a planetary body.
+      * `Docked` updated to improve legal liability and canopy breached dialog. 
       * `Dropship deployment` default script added.
       * `Fine incurred` removed - replaced by `Crime reported` and `Crime confirmed`.
       * `Fine paid` removed - replaced by `Crime payoff`.

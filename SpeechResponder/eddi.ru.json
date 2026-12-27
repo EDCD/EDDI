@@ -925,7 +925,7 @@
       "enabled": true,
       "priority": 3,
       "responder": true,
-      "script": "{if event.state = \"Damaged\": Emergency}\r\nDocking complete.\r\n\r\n{if event.state = \"Abandoned\" || event.state = \"Under Attack\" || event.state = \"Under Repairs\": \r\n    This station is {event.state}.\r\n}\r\n\r\n{if event.activefine || event.wanted:\r\n    Anonymous protocols are in effect.\r\n}\r\n\r\n{if event.cockpitbreached:\r\n    Canopy repair highly recommended.\r\n}\r\n\r\n{InvokeScript(\"Limpet check\")}",
+      "script": "{if event.state = \"Damaged\": Emergency}\r\nDocking complete.\r\n\r\n{if event.state = \"Abandoned\" || event.state = \"Under Attack\" || event.state = \"Under Repairs\": \r\n    This station is {event.state}.\r\n}\r\n\r\n{set legalLiabilities to []}     \r\n{if event.activefine:\r\n    {set legalLiabilities to cat(legalLiabilities, [\"fines\"])}\r\n}\r\n{if event.wanted:\r\n    {set legalLiabilities to cat(legalLiabilities, [\"bounties\"])}\r\n}\r\n{if len(legalLiabilities) > 0:\r\n    Station access is restricted \r\n    {OneOf(\r\n        \"while your {List(legalLiabilities)} {OneOf('at this station', 'here')} remain unresolved.\",\r\n        \"until your {List(legalLiabilities)} {OneOf('at this station', 'here')} are resolved.\",\r\n    )}\r\n}\r\n\r\n{if event.cockpitbreached:\r\n    The canopy {OneOf(\"has been destroyed\", \"has been breached\", \"is not currently spaceworthy\")}.\r\n    Canopy repair is highly recommended.\r\n}\r\n\r\n{InvokeScript(\"Limpet check\")}",
       "default": true,
       "name": "Docked",
       "description": "Triggered when your ship docks at a station or outpost"
