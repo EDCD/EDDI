@@ -11,6 +11,7 @@ Full details of the variables available for each noted event, and VoiceAttack in
     * `Low Criminal`, `Medium Criminal`, and `High Criminal` system security levels added.
     * `Interstellar Factors` station service replaced by `Record Cleaner`. 
     * Fixed EDDI failing to verbally announce new EDDI releases when EDDI starts up.
+    * Fixed incorrect jump information reported for size 8 frame shift drives. (#2870)
     * Fixed station services and landing pads lost after reloading saved data (#2860). (Thanks to @Cmdr Evolution)
     * Modules and ships can no longer be `Hot`. 
     * `Mission` object definition revised.

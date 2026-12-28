@@ -210,7 +210,7 @@ namespace EddiDataDefinitions
 
             if ( edname?.Contains( "OverchargeBooster_Mkii", StringComparison.OrdinalIgnoreCase ) ?? false )
             {
-                var ratingConstants_SCO_MkII = new Dictionary<string, double>
+                var ratingConstants_SCO_MkII = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
                 {
                     { "A", 11.0 }
                 };
@@ -218,9 +218,9 @@ namespace EddiDataDefinitions
                     ? rating
                     : ratingConstants_SCO_MkII.First().Value;
             }
-            else if ( edname?.Contains( "hyperdrive_overcharge" ) ?? false )
+            else if ( edname?.Contains( "hyperdrive_overcharge", StringComparison.OrdinalIgnoreCase ) ?? false )
             {
-                var ratingConstants_SCO = new Dictionary<string, double>
+                var ratingConstants_SCO = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
                 {
                     { "E", 8.0 }, { "D", 12.0 }, { "C", 12.0 }, { "B", 12.0 }, { "A", 13.0 }
                 };
@@ -230,7 +230,7 @@ namespace EddiDataDefinitions
             }
             else
             {
-                var ratingConstants = new Dictionary<string, double>
+                var ratingConstants = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
                 {
                     { "E", 11.0 }, { "D", 10.0 }, { "C", 8.0 }, { "B", 10.0 }, { "A", 12.0 },
                 };
@@ -246,7 +246,7 @@ namespace EddiDataDefinitions
 
             // Use modified value if a modified value exists
             var maxFuelPerJump = modifiers?.FirstOrDefault(m => 
-                m.EDName.Equals("MaxFuelPerJump", StringComparison.InvariantCultureIgnoreCase))?.currentValue;
+                m.EDName.Equals("MaxFuelPerJump", StringComparison.OrdinalIgnoreCase))?.currentValue;
             if ( maxFuelPerJump != null )
             {
                 return (decimal) maxFuelPerJump;
@@ -262,9 +262,9 @@ namespace EddiDataDefinitions
                 };
                 baseMaxFuelsPerJump_SCO_MkII.TryGetValue( @class + grade, out baseMaxFuelPerJump );
             }
-            else if ( edname?.Contains( "hyperdrive_overcharge" ) ?? false )
+            else if ( edname?.Contains( "hyperdrive_overcharge", StringComparison.OrdinalIgnoreCase ) ?? false )
             {
-                var baseMaxFuelsPerJump_SCO = new Dictionary<string, decimal>
+                var baseMaxFuelsPerJump_SCO = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
                 {
                     { "2E", 0.60M }, { "2D", 0.90M }, { "2C", 0.90M }, { "2B", 0.90M }, { "2A", 1.00M },
                     { "3E", 1.20M }, { "3D", 1.80M }, { "3C", 1.80M }, { "3B", 1.80M }, { "3A", 1.90M },
@@ -272,14 +272,14 @@ namespace EddiDataDefinitions
                     { "5E", 3.30M }, { "5D", 5.00M }, { "5C", 5.00M }, { "5B", 5.00M }, { "5A", 5.20M },
                     { "6E", 5.30M }, { "6D", 8.00M }, { "6C", 8.00M }, { "6B", 8.00M }, { "6A", 8.30M },
                     { "7E", 8.50M }, { "7D", 12.8M }, { "7C", 12.8M }, { "7B", 12.8M }, { "7A", 13.1M },
-                    { "8E", 13.8M }, { "8D", 20.4M }, { "8C", 20.4M }, { "8B", 20.4M }, { "8A", 20.7M }
+                    { "8E", 13.6M }, { "8D", 20.4M }, { "8C", 20.4M }, { "8B", 20.4M }, { "8A", 20.7M }
 
                 };
                 baseMaxFuelsPerJump_SCO.TryGetValue( @class + grade, out baseMaxFuelPerJump );
             }
             else
             {
-                var baseMaxFuelsPerJump = new Dictionary<string, decimal>
+                var baseMaxFuelsPerJump = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
                 {
                     { "2E", 0.60M }, { "2D", 0.60M }, { "2C", 0.60M }, { "2B", 0.80M }, { "2A", 0.90M },
                     { "3E", 1.20M }, { "3D", 1.20M }, { "3C", 1.20M }, { "3B", 1.50M }, { "3A", 1.80M },
@@ -305,7 +305,7 @@ namespace EddiDataDefinitions
 
             // Use modified value if a modified value exists
             var optimalMass = modifiers?.FirstOrDefault( m =>
-                m.EDName.Equals( "FSDOptimalMass", StringComparison.InvariantCultureIgnoreCase ) )?.currentValue;
+                m.EDName.Equals( "FSDOptimalMass", StringComparison.OrdinalIgnoreCase ) )?.currentValue;
             if ( optimalMass != null )
             {
                 return (double)optimalMass;
@@ -333,7 +333,7 @@ namespace EddiDataDefinitions
             }
             else if ( edname?.Contains( "hyperdrive_overcharge", StringComparison.OrdinalIgnoreCase ) ?? false )
             {
-                var baseOptimalMasses_SCO = new Dictionary<string, double>
+                var baseOptimalMasses_SCO = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
                 {
                     { "2E", 60.000 }, { "2D", 90.000 }, { "2C", 90.000 }, { "2B", 90.000 }, { "2A", 100.00 },
                     { "3E", 100.00 }, { "3D", 150.00 }, { "3C", 150.00 }, { "3B", 150.00 }, { "3A", 167.00 },
@@ -341,13 +341,13 @@ namespace EddiDataDefinitions
                     { "5E", 700.00 }, { "5D", 1050.0 }, { "5C", 1050.0 }, { "5B", 1050.0 }, { "5A", 1175.0 },
                     { "6E", 1200.0 }, { "6D", 1800.0 }, { "6C", 1800.0 }, { "6B", 1800.0 }, { "6A", 2000.0 },
                     { "7E", 1800.0 }, { "7D", 2700.0 }, { "7C", 2700.0 }, { "7B", 2700.0 }, { "7A", 3000.0 },
-                    { "8E", 1800.0 }, { "8D", 2700.0 }, { "8C", 2700.0 }, { "8B", 2700.0 }, { "8A", 3000.0 }
+                    { "8E", 2800.0 }, { "8D", 4200.0 }, { "8C", 4200.0 }, { "8B", 4200.0 }, { "8A", 4670.0 }
                 };
                 baseOptimalMasses_SCO.TryGetValue( @class + grade, out baseOptimalMass );
             }
             else
             {
-                var baseOptimalMasses = new Dictionary<string, double>
+                var baseOptimalMasses = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
                 {
                     { "2E", 48.000 }, { "2D", 54.000 }, { "2C", 60.000 }, { "2B", 75.000 }, { "2A", 90.000 },
                     { "3E", 80.000 }, { "3D", 90.000 }, { "3C", 100.00 }, { "3B", 125.00 }, { "3A", 150.00 },
@@ -355,7 +355,7 @@ namespace EddiDataDefinitions
                     { "5E", 560.00 }, { "5D", 630.00 }, { "5C", 700.00 }, { "5B", 875.00 }, { "5A", 1050.0 },
                     { "6E", 960.00 }, { "6D", 1080.0 }, { "6C", 1200.0 }, { "6B", 1500.0 }, { "6A", 1800.0 },
                     { "7E", 1440.0 }, { "7D", 1620.0 }, { "7C", 1800.0 }, { "7B", 2250.0 }, { "7A", 2700.0 },
-                    { "8E", 2800.0 }, { "8D", 4200.0 }, { "8C", 4200.0 }, { "8B", 4200.0 }, { "8A", 4670.0 }
+                    { "8E", 2240.0 }, { "8D", 2520.0 }, { "8C", 2800.0 }, { "8B", 3500.0 }, { "8A", 4200.0 }
                 };
                 baseOptimalMasses.TryGetValue( @class + grade, out baseOptimalMass );
             }
