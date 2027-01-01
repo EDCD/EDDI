@@ -117,10 +117,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Anarchy" xml:space="preserve">
-    <value>Anarchie</value>
-    <comment>Government type Anarchy</comment>
-  </data>
   <data name="Colony" xml:space="preserve">
     <value>Kolonie</value>
     <comment>Government type Colony</comment>
