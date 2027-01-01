@@ -205,9 +205,11 @@ namespace EddiDataProviderService
                     // Old versions of the data could have a string "No volcanism" for volcanism.  If so we remove it
                     dbStarSystem.systemJson = dbStarSystem.systemJson?.Replace( @"""No volcanism""", "null" );
 
-                    // Old versions of the data could have a string "InterstellarFactorsContact" for the facilitator station service.  If so we update it
-                    dbStarSystem.systemJson =
-                        dbStarSystem.systemJson?.Replace( @"""InterstellarFactorsContact""", @"""Facilitator""" );
+                    // Old versions of the data could have a string "InterstellarFactorsContact" or "Facilitator" for the record cleaner station service.  If so we update it
+                    dbStarSystem.systemJson = dbStarSystem.systemJson?
+                        .Replace( @"""InterstellarFactorsContact""", @"""UnderworldContact""" )
+                        .Replace( @"""Facilitator""", @"""UnderworldContact""" );
+
                 }
             }
         }

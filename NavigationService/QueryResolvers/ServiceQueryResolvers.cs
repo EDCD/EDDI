@@ -48,12 +48,12 @@ namespace EddiNavigationService.QueryResolvers
     }
 
     [UsedImplicitly]
-    public class InterstellarFactors : ServiceQueryResolver, IQueryResolver
+    public class RecordCleaner : ServiceQueryResolver, IQueryResolver
     {
         public QueryType Type => QueryType.recordcleaner;
         private static readonly Dictionary<string, object> SpanshQueryFilter = new()
             {
-                { "services", new { value = new[] { StationService.UnderworldContact.edname } } }
+                { "services", new[] { new { name = new { value = new[] { StationService.UnderworldContact.invariantName } } } } }
             };
 
         public Task<RouteDetailsEvent> ResolveAsync ( Query query, StarSystem startSystem ) =>
@@ -95,7 +95,7 @@ namespace EddiNavigationService.QueryResolvers
         {
                 { "system_primary_economy", new { value = new[] { "Military" } } },
                 { "type", new { value = new[] { "Planetary Port" } } },
-                { "services", new { value = new[] { "Outfitting" } } }
+                { "services", new[] { new { name = new { value = new[] { StationService.Outfitting.invariantName } } } } }
             };
 
         public Task<RouteDetailsEvent> ResolveAsync ( Query query, StarSystem startSystem ) =>
