@@ -54,7 +54,7 @@ namespace EddiSpeechService
         public event Action SpeechClearing;
 
         public SpeechManager ( AudioManager audioManager )
-            : this( audioManager, [ new AzureSpeechProvider(), new AmazonPollySpeechProvider() ] )
+            : this( audioManager, [ new AzureSpeechProvider(), new AmazonPollySpeechProvider(), new OpenAISpeechProvider() ] )
         { }
 
         internal SpeechManager (
