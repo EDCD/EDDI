@@ -23,6 +23,33 @@ namespace Tests
             MakeSafe();
         }
 
+        // Issue #2870: stock Loadout events report MaxJumpRange to four decimal places.
+        [ TestMethod ]
+        public void Stock8AMatchesAnacondaMkIIJournal ()
+        {
+            var ship = new Ship
+            {
+                frameshiftdrive = new Module( Module.Int_Hyperdrive_Overcharge_Size8_Class5 ),
+                unladenmass = 1492M
+            };
+
+            Assert.AreEqual( 20.7M, ship.maxfuelperjump );
+            Assert.AreEqual( 39.2384M, Math.Round( ship.JumpDetails( "max" ).distance, 4 ) );
+        }
+
+        [ TestMethod ]
+        public void Stock8EMatchesVanillaExplorerNxJournal ()
+        {
+            var ship = new Ship
+            {
+                frameshiftdrive = new Module( Module.Int_Hyperdrive_Overcharge_Size8_Class1 ),
+                unladenmass = 1654M
+            };
+
+            Assert.AreEqual( 13.6M, ship.maxfuelperjump );
+            Assert.AreEqual( 21.8280M, Math.Round( ship.JumpDetails( "max" ).distance, 4 ) );
+        }
+
         [ TestMethod ]
         public void TestLoadoutParsingEmpireTrader ()
         {

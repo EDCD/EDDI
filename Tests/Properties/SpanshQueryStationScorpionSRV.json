@@ -32611,11 +32611,15 @@
       "has_large_pad": {
         "value": true
       },
-      "services": {
-        "value": [
-          "Outfitting"
-        ]
-      },
+      "services": [
+        {
+          "name": {
+            "value": [
+              "Outfitting"
+            ]
+          }
+        }
+      ],
       "system_primary_economy": {
         "value": [
           "Military"

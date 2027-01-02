@@ -21,6 +21,12 @@ namespace Tests
         private TestNavigationRuntimeContext navigationRuntimeContext;
         private FakeSpanshHttpClient fakeSpanshHttpClient;
 
+        // The fake client uses the exact serialized Spansh POST request as its key.
+        private const string RecordCleanerSearchRequest =
+            @"stations/search?json={""filters"":{""services"":[{""name"":{""value"":[""Record Cleaner""]}}],""is_planetary"":{""value"":false},""has_large_pad"":{""value"":true},""distance_to_arrival"":{""comparison"":""<=>"",""value"":[0,10000]}},""sort"":[{""distance"":{""direction"":""asc""}},{""distance_to_arrival"":{""direction"":""asc""}}],""size"":10,""page"":0,""reference_coords"":{""x"":0.0,""y"":0.0,""z"":0.0}}";
+        private const string ScorpionSearchRequest =
+            @"stations/search?json={""filters"":{""system_primary_economy"":{""value"":[""Military""]},""type"":{""value"":[""Planetary Port""]},""services"":[{""name"":{""value"":[""Outfitting""]}}],""has_large_pad"":{""value"":true},""distance_to_arrival"":{""comparison"":""<=>"",""value"":[0,10000]}},""sort"":[{""distance"":{""direction"":""asc""}},{""distance_to_arrival"":{""direction"":""asc""}}],""size"":10,""page"":0,""reference_coords"":{""x"":0.0,""y"":0.0,""z"":0.0}}";
+
         private sealed class TestNavigationRuntimeContext : INavigationRuntimeContext
         {
             private readonly EddiGameState gameState = new();
@@ -87,10 +93,10 @@ namespace Tests
                 @"stations/search?json={""filters"":{""technology_broker"":{""value"":[""Human""]},""is_planetary"":{""value"":false},""has_large_pad"":{""value"":true},""distance_to_arrival"":{""comparison"":""<=>"",""value"":[0,10000]}},""sort"":[{""distance"":{""direction"":""asc""}},{""distance_to_arrival"":{""direction"":""asc""}}],""size"":10,""page"":0,""reference_coords"":{""x"":0.0,""y"":0.0,""z"":0.0}}",
                 Encoding.UTF8.GetString( Resources.SpanshQueryStationHumanTechBroker ) );
             fakeSpanshHttpClient.Expect(
-                @"stations/search?json={""filters"":{""services"":{""value"":[""UnderworldContact""]},""is_planetary"":{""value"":false},""has_large_pad"":{""value"":true},""distance_to_arrival"":{""comparison"":""<=>"",""value"":[0,10000]}},""sort"":[{""distance"":{""direction"":""asc""}},{""distance_to_arrival"":{""direction"":""asc""}}],""size"":10,""page"":0,""reference_coords"":{""x"":0.0,""y"":0.0,""z"":0.0}}",
+                RecordCleanerSearchRequest,
                 Encoding.UTF8.GetString( Resources.SpanshQueryStationFacilitator ) );
             fakeSpanshHttpClient.Expect(
-                @"stations/search?json={""filters"":{""system_primary_economy"":{""value"":[""Military""]},""type"":{""value"":[""Planetary Port""]},""services"":{""value"":[""Outfitting""]},""has_large_pad"":{""value"":true},""distance_to_arrival"":{""comparison"":""<=>"",""value"":[0,10000]}},""sort"":[{""distance"":{""direction"":""asc""}},{""distance_to_arrival"":{""direction"":""asc""}}],""size"":10,""page"":0,""reference_coords"":{""x"":0.0,""y"":0.0,""z"":0.0}}",
+                ScorpionSearchRequest,
                 Encoding.UTF8.GetString( Resources.SpanshQueryStationScorpionSRV ) );
 
             fakeSpanshHttpClient.Expect( "dump/1109989017963",
@@ -133,6 +139,43 @@ namespace Tests
             Assert.IsNotNull(result);
             Assert.AreEqual(expectedStarSystem, result.system);
             Assert.AreEqual(expectedStationName, result.station);
+        }
+
+        [TestMethod]
+        [DataRow( QueryType.recordcleaner, "Xihe", "Zhen Dock", 1183364125402UL, 3224133120L )]
+        [DataRow( QueryType.scorpion, "Gendalla", "Aksyonov Installation", 4717761530219UL, 3534649344L )]
+        public async Task TestServiceQueryWithCurrentSpanshResultAsync ( QueryType queryType,
+            string expectedSystem, string expectedStation, ulong expectedSystemAddress, long expectedMarketId )
+        {
+            var sol = new StarSystem { systemname = "Sol", systemAddress = 10477373803, x = 0.0M, y = 0.0M, z = 0.0M };
+            navigationRuntimeContext.GameStateService.CurrentStarSystem = sol;
+            navigationRuntimeContext.GameStateService.CurrentShip = ShipDefinitions.FromEDModel( "Anaconda" );
+
+            // Project the first result of each verified Spansh response (2027-01-01)
+            // onto the fields needed by the waypoint parser and the matched service.
+            IQueryResolver resolver;
+            if ( queryType == QueryType.recordcleaner )
+            {
+                resolver = new RecordCleaner();
+                fakeSpanshHttpClient.Expect( RecordCleanerSearchRequest,
+                    @"{""results"":[{""system_name"":""Xihe"",""system_id64"":1183364125402,""system_x"":-19.8125,""system_y"":-35.375,""system_z"":34.0,""name"":""Zhen Dock"",""market_id"":3224133120,""services"":[{""name"":""Record Cleaner""}]}]}" );
+            }
+            else
+            {
+                resolver = new ScorpionSrvVendor();
+                fakeSpanshHttpClient.Expect( ScorpionSearchRequest,
+                    @"{""results"":[{""system_name"":""Gendalla"",""system_id64"":4717761530219,""system_x"":12.0,""system_y"":9.96875,""system_z"":-5.53125,""name"":""Aksyonov Installation"",""market_id"":3534649344,""services"":[{""name"":""Outfitting""}]}]}" );
+            }
+
+            var query = new Query( queryType, null, null, 10000M, true, false, navigationRuntimeContext );
+            var result = await resolver.ResolveAsync( query, sol ).ConfigureAwait(false);
+
+            Assert.IsNotNull( result );
+            Assert.AreEqual( queryType.ToString(), result.routetype );
+            Assert.AreEqual( expectedSystem, result.system );
+            Assert.AreEqual( expectedStation, result.station );
+            Assert.AreEqual( (ulong?)expectedSystemAddress, result.systemAddress );
+            Assert.AreEqual( (long?)expectedMarketId, result.marketId );
         }
 
         [TestMethod]
